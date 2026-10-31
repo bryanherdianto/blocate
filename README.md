@@ -141,31 +141,3 @@ Blocate/
 ├── frontend/  # Next.js dashboard
 └── README.md  # Root project info
 ```
-
----
-
-## 🤝 Contributing
-
-Pull requests and issues are welcome! Please follow conventional commit messages and ensure code is linted before submitting.
-
----
-
-## 👥 Developer Team – 4E
-
-<table align="center" width="100%" style="table-layout:fixed;">
- <tr>
-  <td colspan="4" align="center" style="padding:0 0 18px;">
-   <img src="https://i.imgur.com/COJXUwQ.png" alt="BLocate Development Team" style="max-width:950px;width:100%;" />
-  </td>
- </tr>
- <tr>
-  <td align="center" width="25%"><b>J. David</b><br><i>Faculty of Engineering</i></td>
-  <td align="center" width="25%"><b>Hakim N.</b><br><i>Faculty of Computer Science</i></td>
-  <td align="center" width="25%"><b>Bryan H.</b><br><i>Faculty of Engineering</i></td>
-  <td align="center" width="25%"><b>Laura F.S.</b><br><i>Faculty of Engineering</i></td>
- </tr>
-</table>
-
----
-
-**Built for decentralized healthcare.**
