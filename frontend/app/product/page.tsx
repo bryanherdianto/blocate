@@ -12,7 +12,7 @@ export default function ProductPage() {
 
   return (
     <div className="min-h-screen w-full flex bg-[#02476D] font-sans">
-      {/* Left Panel: Branding & Pattern (Hidden on mobile, visible on medium screens and up) */}
+      {/* Left Panel: Branding & Pattern */}
       <div className="hidden md:flex md:w-1/4 bg-[#02476D] relative flex-col items-center justify-center p-4 text-white">
         <div className="absolute inset-0 z-0">
           <Image
@@ -24,7 +24,6 @@ export default function ProductPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <Sidebar path={path} />
       </div>
 
@@ -44,7 +43,7 @@ export default function ProductPage() {
         </div>
       )}
 
-      {/* Right Panel: Signup Form */}
+      {/* Right Panel: empty until product content exists */}
       <div className="py-4 pr-4 w-full md:w-3/4">
         <div className="flex items-center justify-center w-full h-full p-6 bg-white rounded-2xl relative">
           {/* Hamburger Menu Button */}

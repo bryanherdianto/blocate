@@ -18,20 +18,19 @@ import {
   Trash2,
   User,
   Users,
-  Loader2 // Added for loading state
+  Loader2
 } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { ethers } from 'ethers'; // Added ethers
+import { ethers } from 'ethers';
 
 const Map = dynamic(() => import("@/components/Map"), { ssr: false });
 
-// --- CONFIGURATION ---
 const CONFIG = {
   CONTRACT_ADDRESS: "0x717CD91f1C0897CEc98e3e1F85d3Cd6FE7D73C4B",
-  OLLAMA_API: "http://localhost:11434/api/generate", // Local Ollama endpoint
+  OLLAMA_API: "http://localhost:11434/api/generate",
   OLLAMA_MODEL: "llama3.2:3b"
 };
 
@@ -42,17 +41,15 @@ const CONTRACT_ABI = [
 export default function PatientDetailsPage() {
   const path = usePathname();
   const params = useParams();
-  const id = params.id as string; // This is the Device ID from URL
+  const id = params.id as string; // Device ID
 
-  // --- STATIC SENSOR & AI DATA (JANGAN DIOTAK-ATIK / DO NOT TOUCH) ---
+  // Placeholder readings: the page is not connected to the backend yet
   const payload = {
     id: "3c40209a-9a70-4f7b-9d03-b7bbfea52bd8",
     no: 1,
     img: "placeholder.svg",
-    // These profile defaults will be overwritten by Blockchain data in the UI
     defaultName: "Loading...",
 
-    // Sensor Data (Preserved)
     heartRate: 96,
     heartRateStatus: "Kritis",
     SpO2: 59,
@@ -71,18 +68,15 @@ export default function PatientDetailsPage() {
       "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Repellat laborum esse delectus labore nihil animi autem tempora quas nulla, quisquam saepe ex eos totam neque hic. Culpa maxime veniam ratione?",
   };
 
-  // --- DYNAMIC STATE FOR PROFILE FIELDS ---
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Profile Fields (Managed Data)
   const [name, setName] = useState<string>("");
-  const [birthplace, setBirthplace] = useState<string>(""); // Mapping to Home Location
-  const [birthdate, setBirthdate] = useState<string>("");   // Mapping to Age
+  const [birthplace, setBirthplace] = useState<string>(""); // Holds the home location
+  const [birthdate, setBirthdate] = useState<string>("");   // Holds the age
   const [disease, setDisease] = useState<string>("Dementia");
   const [deviceId, setDeviceId] = useState<string>(id);
 
-  // --- AI STATE (Ollama Integration) ---
   const [aiRecommendation, setAiRecommendation] = useState<string>(
     "Klik tombol 'AI Analyze' untuk mendapatkan rekomendasi medis dari Ollama..."
   );
@@ -90,7 +84,6 @@ export default function PatientDetailsPage() {
   const [aiSummary, setAiSummary] = useState<string>("Menunggu Analisa...");
   const [isGeneratingAI, setIsGeneratingAI] = useState<boolean>(false);
 
-  // --- FETCH DATA FROM BLOCKCHAIN ---
   useEffect(() => {
     const fetchPatientData = async () => {
       if (!window.ethereum) return;
@@ -101,10 +94,9 @@ export default function PatientDetailsPage() {
         console.log("Fetching data for device:", id);
         const data = await contract.getDevice(id);
 
-        // Update State with Blockchain Data
         setName(data.fullName);
-        setBirthdate(`${data.age} Tahun`); // Contract only has Age
-        setBirthplace(data.homeLocation); // Contract has Home Location
+        setBirthdate(`${data.age} Tahun`);
+        setBirthplace(data.homeLocation);
         setDeviceId(data.deviceId);
 
         setIsLoading(false);
@@ -123,11 +115,10 @@ export default function PatientDetailsPage() {
   const generateAIAnalysis = async () => {
     if (isGeneratingAI) return;
     setIsGeneratingAI(true);
-    setAiRecommendation(""); // Clear previous text to start streaming effect
+    setAiRecommendation("");
     setAiStatus("Analyzing...");
     setAiSummary("Ollama is thinking...");
 
-    // 1. Construct the prompt based on current Patient Data
     const prompt = `
       Analyze this patient data:
       Patient: ${name} (Age: ${birthdate})
@@ -142,31 +133,28 @@ export default function PatientDetailsPage() {
     `;
 
     try {
-      // 2. Fetch from local Ollama instance
       const response = await fetch(CONFIG.OLLAMA_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: CONFIG.OLLAMA_MODEL,
           prompt: prompt,
-          stream: true // Enable streaming
+          stream: true
         })
       });
 
       if (!response.body) throw new Error("No response body");
 
-      // 3. Setup Reader for Streaming
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let fullResponse = "";
 
-      // 4. Read Loop
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         const chunk = decoder.decode(value, { stream: true });
-        // Ollama sends multiple JSON objects in one chunk sometimes, split by newline
+        // One chunk can hold several JSON objects, one per line
         const lines = chunk.split('\n');
 
         for (const line of lines) {
@@ -175,11 +163,10 @@ export default function PatientDetailsPage() {
               const data = JSON.parse(line);
               if (data.response) {
                 fullResponse += data.response;
-                // Update UI in real-time
                 setAiRecommendation((prev) => prev + data.response);
               }
               if (data.done) {
-                // Finalize static status/summary based on vital logic (since streaming JSON is risky)
+                // Fixed text: the model does not return a status or summary
                 setAiStatus("Selesai");
                 setAiSummary("Analisa AI Selesai");
               }
@@ -199,7 +186,7 @@ export default function PatientDetailsPage() {
     }
   };
 
-  // --- AUTO RUN AI ON DATA LOAD ---
+  // Runs again on every name change, including edits in the form
   useEffect(() => {
     if (name) {
       generateAIAnalysis();
@@ -222,7 +209,7 @@ export default function PatientDetailsPage() {
         <Sidebar path={path} />
       </div>
 
-      {/* Right Panel: Patients */}
+      {/* Right Panel: Patient Details */}
       <div className="w-full md:w-3/4 flex flex-col">
         <div className="w-full overflow-auto flex flex-col space-y-6 h-full px-3 sm:px-12 py-7.5 bg-white rounded-2xl text-[#003552]">
           {/* Breadcrumb */}
@@ -234,17 +221,14 @@ export default function PatientDetailsPage() {
             Pasien
             <ChevronRight />
             <User />
-            {/* Dynamic Name in Breadcrumb */}
             {isLoading ? "..." : name}
           </div>
 
           {/* Title */}
           <div>
             <h1 className="text-4xl font-semibold">
-              {/* Dynamic Name in Title */}
               {isLoading ? "Memuat Data..." : name}
             </h1>
-            {/* Dynamic Device ID */}
             <p>ID Device: {deviceId}</p>
           </div>
 
@@ -257,7 +241,7 @@ export default function PatientDetailsPage() {
             </button>
           </div>
 
-          {/* Form Fields - Connected to State */}
+          {/* Form Fields */}
           <div>
             <label className="text-sm">Nama Lengkap Pasien</label>
             <div className="h-12 relative">
@@ -456,11 +440,10 @@ export default function PatientDetailsPage() {
 
               {/* Stats */}
               <div className="w-full flex gap-6">
-                {/* Location Name - Using Dynamic Profile Location */}
+                {/* Location Name */}
                 <div className="w-full">
                   <label className="text-sm">Alamat Lokasi</label>
                   <div className="h-12 flex items-center border border-[#02476D] rounded-xl px-4 font-medium bg-[#E8E8E8] placeholder:text-[#8E8E8E] w-full focus:outline-[#02476D] relative">
-                    {/* Using fetch birthplace/location here instead of static */}
                     {birthplace || "Loading..."}
                   </div>
                 </div>
@@ -590,7 +573,6 @@ export default function PatientDetailsPage() {
 
                 {/* Recommendation */}
                 <div className="flex-1 border border-[#02476D] rounded-xl py-3 px-4 font-medium bg-[#E8E8E8] text-[#003552] w-full min-h-[100px] shadow-inner">
-                  {/* This is where the stream appears */}
                   <p className="whitespace-pre-wrap leading-relaxed text-left">
                     {aiRecommendation}
                   </p>

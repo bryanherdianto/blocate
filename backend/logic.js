@@ -6,7 +6,7 @@ import { calculateDistance } from './utils/geo.js'
 import { notifyGuardian } from './notificationService.js'
 
 /**
- * Process incoming telemetry data from IoT device
+ * Classify a reading, notify the guardian if needed, then store it
  * @param {Object} payload - MQTT payload
  * @returns {Promise<Object>} Processing result
  */
@@ -14,7 +14,6 @@ export async function processTelemetry(payload) {
   try {
     const { deviceId, bpm, temp, gps, timestamp } = payload
 
-    // Validate data
     if (!deviceId || bpm === undefined || temp === undefined) {
       throw new Error('Invalid telemetry data: missing required fields')
     }
@@ -22,32 +21,27 @@ export async function processTelemetry(payload) {
     console.log(`\nProcessing telemetry for ${deviceId}`)
     console.log(`   BPM: ${bpm}, Temp: ${temp}°C, GPS: ${gps}`)
 
-    // Check if device is registered on blockchain
     const registered = await isDeviceRegistered(deviceId)
     if (!registered) {
       console.warn(`Device ${deviceId} not registered on-chain - skipping blockchain logging`)
     }
 
-    // Determine event type based on vitals
     let eventType = determineEventType(bpm, temp, gps)
     let geofenceViolation = false
     
-    // --- Geofencing Logic ---
     if (registered) {
         try {
-            // 1. Get "Home" location from blockchain
             const deviceInfo = await getDeviceInfo(deviceId);
             
             if (deviceInfo.homeLocation && gps) {
-                // 2. Calculate distance
                 const distKm = calculateDistance(gps, deviceInfo.homeLocation);
                 console.log(`   Distance from home: ${distKm.toFixed(3)} km`);
 
-                // 3. Threshold check (e.g., 0.5km / 500 meters)
+                // Geofence radius: 0.5 km from home
                 if (distKm > 0.5) {
-                    console.warn(`   ⚠️ PATIENT OUTSIDE GEOFENCE!`);
+                    console.warn(`   PATIENT OUTSIDE GEOFENCE!`);
                     geofenceViolation = true
-                    // Override event type to alert guardian
+                    // Raise normal to alert so the guardian is notified
                     if (eventType === 'normal') eventType = 'alert';
                 }
             }
@@ -55,11 +49,9 @@ export async function processTelemetry(payload) {
             console.warn('   Failed to check geofence:', err.message);
         }
     }
-    // -----------------------------
 
     console.log(`   Event type: ${eventType}`)
 
-    // Get AI interpretation (optional)
     let aiInterpretation = null
     try {
       aiInterpretation = await interpretHealthData({ bpm, temp, gps })
@@ -67,7 +59,6 @@ export async function processTelemetry(payload) {
       console.warn('   AI interpretation failed, continuing without it')
     }
 
-    // Prepare event data
     const eventData = {
       deviceId,
       bpm,
@@ -93,23 +84,22 @@ export async function processTelemetry(payload) {
       }
     }
 
-    // Store full data in GunDB
     console.log(`Storing event in GunDB...`)
     const storageId = await storeEvent(eventData)
-    console.log(`💾 Event stored in GunDB: ${storageId}`)
+    console.log(`Event stored in GunDB: ${storageId}`)
 
-    // Log to blockchain ONLY for alerts and critical events (save gas)
+    // Normal events stay off-chain to save gas
     let blockchainResult = null
     if (registered && needsAlert) {
       try {
         console.log(`Logging ${eventType} event to blockchain...`)
         blockchainResult = await logEventToChain(deviceId, eventData, eventType)
-        console.log(`⛓️  Event logged to blockchain`)
+        console.log(`Event logged to blockchain`)
       } catch (error) {
         console.error(`Blockchain logging failed: ${error.message}`)
       }
     } else if (registered) {
-      console.log(`ℹ️  Normal event - skipping blockchain (saved gas)`)
+      console.log(`Normal event - skipping blockchain (saved gas)`)
     }
 
     const result = {
@@ -134,7 +124,7 @@ export async function processTelemetry(payload) {
 }
 
 /**
- * Process alert message from IoT device
+ * Handle an emergency button press. Always treated as critical.
  * @param {Object} payload - Alert payload
  * @returns {Promise<Object>} Processing result
  */
@@ -142,7 +132,6 @@ export async function processAlert(payload) {
   try {
     console.log(`\nALERT received from ${payload.deviceId}`)
     
-    // Treat alerts as critical events
     const eventData = {
       ...payload,
       eventType: 'critical',
@@ -159,11 +148,9 @@ export async function processAlert(payload) {
       console.error(`Notification failed: ${error.message}`)
     }
 
-    // Store in GunDB
     const gunDbId = await storeEvent(eventData)
-    console.log(`💾 Alert stored in GunDB: ${gunDbId}`)
+    console.log(`Alert stored in GunDB: ${gunDbId}`)
 
-    // Log to blockchain if device is registered
     let blockchainResult = null
     const registered = await isDeviceRegistered(payload.deviceId)
     
@@ -175,7 +162,7 @@ export async function processAlert(payload) {
           eventData,
           'critical'
         )
-        console.log(`⛓️  Alert logged to blockchain`)
+        console.log(`Alert logged to blockchain`)
       } catch (error) {
         console.error(`Failed to log alert to blockchain: ${error.message}`)
       }
@@ -200,7 +187,7 @@ export async function processAlert(payload) {
 }
 
 /**
- * Validate telemetry data structure
+ * Check required fields and reject physically implausible values
  * @param {Object} data - Telemetry data
  * @returns {boolean} True if valid
  */
@@ -213,7 +200,7 @@ export function validateTelemetryData(data) {
     }
   }
 
-  // Validate ranges
+  // Outside these ranges the sensor is assumed to be faulty
   if (data.bpm < 0 || data.bpm > 250) return false
   if (data.temp < 30 || data.temp > 45) return false
 

@@ -8,7 +8,6 @@ import {
 function Statistics() {
     return (
         <section className="pt-20 px-6 max-w-6xl mx-auto">
-            {/* Statistics Section Title */}
             <div className="mb-2 text-center">
                 <h4 className="text-[#02476D] font-bold text-lg mb-2 tracking-wide">STATISTICS</h4>
                 <h2 className="text-4xl md:text-5xl font-bold text-[#1D1D1F] mb-4">Mental Health Impact</h2>
@@ -19,7 +18,7 @@ function Statistics() {
             
             <div className="p-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
 
-                {/* LEFT COLUMN */}
+                {/* Left Column */}
                 <div className="lg:col-span-8 flex flex-col gap-10">
 
                     {/* Dementia */}
@@ -44,7 +43,7 @@ function Statistics() {
                             <p className="text-sm text-slate-600 mb-4">
                                 <span className="font-semibold text-blue-600">30%</span> of missing incidents result in <span className="font-semibold text-blue-600">severe injury or death</span> before rescue.
                             </p>
-                            {/* 10 Person Icons Visualization */}
+                            {/* 3 of 10 icons filled, for 30% */}
                             <div className="flex justify-between items-center gap-1">
                                 {[...Array(10)].map((_, i) => (
                                     <User
@@ -81,7 +80,7 @@ function Statistics() {
                         </div>
 
                         <div className="flex items-center gap-6">
-                            {/* Radial Gauge Visualization */}
+                            {/* Radial Gauge */}
                             <div className="relative w-60 h-60 shrink-0">
                                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                                     <path
@@ -114,7 +113,7 @@ function Statistics() {
 
                 </div>
 
-                {/* RIGHT COLUMN */}
+                {/* Right Column */}
                 <div className="lg:col-span-4 rounded-3xl p-8 shadow-lg shadow-cyan-900/5 border border-slate-100 hover:shadow-cyan-900/10 transition-shadow flex flex-col justify-between">
                     <div>
                         <div className="flex items-center gap-3 mb-8">

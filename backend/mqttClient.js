@@ -6,7 +6,7 @@ let isConnected = false
 let messageHandler = null
 
 /**
- * Initialize MQTT client connection
+ * Connect to the broker and subscribe to telemetry and alert topics
  * @param {Function} onMessage - Callback for incoming messages
  */
 export async function initMQTT(onMessage) {
@@ -35,7 +35,6 @@ export async function initMQTT(onMessage) {
       console.log('MQTT connected')
       console.log(`   Client ID: ${config.NODE_ID}`)
 
-      // Subscribe to all patient telemetry topics
       client.subscribe('patient/+/telemetry', (err) => {
         if (err) {
           console.error('Failed to subscribe to telemetry topics:', err)
@@ -46,7 +45,6 @@ export async function initMQTT(onMessage) {
         }
       })
 
-      // Subscribe to alert topics
       client.subscribe('patient/+/alert', (err) => {
         if (err) {
           console.error('Failed to subscribe to alert topics:', err)
@@ -94,43 +92,43 @@ export async function initMQTT(onMessage) {
 }
 
 /**
- * Publish message to MQTT topic
+ * Publish a JSON message
  * @param {string} topic - MQTT topic
  * @param {Object} payload - Message payload
  */
 export function publishMQTT(topic, payload) {
   if (!isConnected || !client) {
-    console.error('❌ Cannot publish: MQTT not connected')
+    console.error('Cannot publish: MQTT not connected')
     return false
   }
 
   try {
     const message = JSON.stringify(payload)
     client.publish(topic, message, { qos: 1 })
-    console.log(`📤 Published to ${topic}`)
+    console.log(`Published to ${topic}`)
     return true
   } catch (error) {
-    console.error('❌ Failed to publish MQTT message:', error.message)
+    console.error('Failed to publish MQTT message:', error.message)
     return false
   }
 }
 
 /**
- * Subscribe to additional topic
+ * Subscribe to an additional topic
  * @param {string} topic - MQTT topic pattern
  */
 export function subscribeMQTT(topic) {
   if (!isConnected || !client) {
-    console.error('❌ Cannot subscribe: MQTT not connected')
+    console.error('Cannot subscribe: MQTT not connected')
     return false
   }
 
   client.subscribe(topic, (err) => {
     if (err) {
-      console.error(`❌ Failed to subscribe to ${topic}:`, err)
+      console.error(`Failed to subscribe to ${topic}:`, err)
       return false
     }
-    console.log(`✅ Subscribed to: ${topic}`)
+    console.log(`Subscribed to: ${topic}`)
     return true
   })
 }
@@ -153,7 +151,7 @@ export async function closeMQTT() {
   if (client) {
     await client.endAsync()
     isConnected = false
-    console.log('🔒 MQTT connection closed')
+    console.log('MQTT connection closed')
   }
 }
 

@@ -6,7 +6,8 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Contract ABIs (simplified - only what backend needs)
+// TODO: outdated. registerDevice and getDevice are missing the patient profile
+// fields, and this list overwrites backend/PatientMonitor.abi.json below
 const PATIENT_MONITOR_ABI = [
   "function registerDevice(string deviceId, address guardian) external",
   "function logEvent(string deviceId, bytes32 dataHash, string eventType) external",
@@ -22,12 +23,11 @@ const PATIENT_MONITOR_ABI = [
 async function main() {
   console.log("Deploying Contracts to Local Blockchain\n");
 
-  // Connect to local Ganache
   const provider = new ethers.JsonRpcProvider('http://127.0.0.1:8545');
   
-  // Use first Ganache account as deployer
+  // Public test key: Hardhat account 0. Never send real funds to it
   const deployer = new ethers.Wallet(
-    '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80', // Ganache default private key
+    '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
     provider
   );
   
@@ -35,10 +35,10 @@ async function main() {
   const balance = await provider.getBalance(deployer.address);
   console.log("Balance:", ethers.formatEther(balance), "ETH\n");
 
-  // Read compiled contract
   const contractsPath = path.join(__dirname, '..', 'backend', 'contracts');
   
-  // Read all Solidity files and compile them inline
+  // This only checks that the sources exist. Compile and deploy in Remix, as
+  // printed below
   const IDeviceRegistry = fs.readFileSync(path.join(contractsPath, 'IDeviceRegistry.sol'), 'utf8');
   const IEventLogger = fs.readFileSync(path.join(contractsPath, 'IEventLogger.sol'), 'utf8');
   const DeviceRegistry = fs.readFileSync(path.join(contractsPath, 'DeviceRegistry.sol'), 'utf8');
@@ -72,7 +72,6 @@ async function main() {
   console.log("   TON_RPC=http://127.0.0.1:8545");
   console.log("\n" + "=" .repeat(60));
   
-  // Save ABI for backend
   const abiPath = path.join(__dirname, '..', 'backend', 'PatientMonitor.abi.json');
   fs.writeFileSync(abiPath, JSON.stringify(PATIENT_MONITOR_ABI, null, 2));
   console.log("\nABI saved to:", abiPath);
@@ -82,10 +81,10 @@ async function main() {
 
 main()
   .then(() => {
-    console.log("\n🎯 Next: Start Ganache and deploy contracts");
+    console.log("\nNext: Start Ganache and deploy contracts");
     process.exit(0);
   })
   .catch((error) => {
-    console.error("❌ Error:", error);
+    console.error("Error:", error);
     process.exit(1);
   });

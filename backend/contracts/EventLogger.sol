@@ -6,8 +6,7 @@ import "./IDeviceRegistry.sol";
 
 /**
  * @title EventLogger
- * @dev Logs health event hashes on-chain for immutable verification
- * @notice Stores only SHA-256 hashes; full data lives in GunDB (P2P storage)
+ * @notice Stores SHA-256 hashes of health events. The full data is in GunDB
  */
 contract EventLogger is IEventLogger {
     
@@ -61,7 +60,7 @@ contract EventLogger is IEventLogger {
     
     /**
      * @notice Log a health event on-chain
-     * @dev Stores only the hash; full data is in GunDB. Only patient/guardian can log.
+     * @dev Only the patient or guardian of the device can call this
      * @param deviceId Device that generated the event
      * @param dataHash SHA-256 hash of full event data
      * @param eventType Event severity: "normal", "alert", or "critical"
@@ -76,8 +75,8 @@ contract EventLogger is IEventLogger {
     
     /**
      * @notice Log event on behalf of another address (for delegated calls)
-     * @dev Used when PatientMonitor contract delegates to this contract
-     * @param caller The original caller address
+     * @dev Called by PatientMonitor. The caller argument is trusted: msg.sender is not checked
+     * @param caller Address checked against the patient and guardian
      * @param deviceId Device that generated the event
      * @param dataHash SHA-256 hash of full event data
      * @param eventType Event severity: "normal", "alert", or "critical"
@@ -92,7 +91,7 @@ contract EventLogger is IEventLogger {
     }
     
     /**
-     * @dev Internal function to log events
+     * @dev Shared by logEvent and logEventFrom
      */
     function _logEventInternal(
         address caller,
@@ -100,16 +99,15 @@ contract EventLogger is IEventLogger {
         bytes32 dataHash,
         string memory eventType
     ) private {
-        // Get device info from registry
         IDeviceRegistry.Device memory device = deviceRegistry.getDevice(deviceId);
         
-        // ACCESS CONTROL: Only patient or guardian can log events
+        // Only the patient or guardian can log events
         require(
             caller == device.patient || caller == device.guardian,
             "EventLogger: Only patient or guardian can log events"
         );
         
-        // Validate event type using enum-like comparison
+        // Solidity cannot compare strings directly, so compare their hashes
         bytes32 typeHash = keccak256(bytes(eventType));
         require(
             typeHash == keccak256(bytes("normal")) ||
@@ -118,7 +116,6 @@ contract EventLogger is IEventLogger {
             "EventLogger: Invalid event type"
         );
         
-        // Create event log
         EventLog memory newEvent = EventLog({
             deviceId: deviceId,
             dataHash: dataHash,
@@ -127,7 +124,6 @@ contract EventLogger is IEventLogger {
             timestamp: block.timestamp
         });
         
-        // Store event
         eventLogs.push(newEvent);
         uint256 eventIndex = eventLogs.length - 1;
         deviceEventIndices[deviceId].push(eventIndex);
@@ -170,7 +166,7 @@ contract EventLogger is IEventLogger {
         string memory deviceId,
         uint256 limit
     ) external view override returns (EventLog[] memory) {
-        // PAGINATION: Enforce maximum limit to prevent gas issues
+        // Cap the result size so the call does not run out of gas
         require(limit > 0 && limit <= 100, "EventLogger: Limit must be 1-100");
         
         uint256[] memory indices = deviceEventIndices[deviceId];
@@ -178,7 +174,7 @@ contract EventLogger is IEventLogger {
         
         EventLog[] memory events = new EventLog[](count);
         
-        // Return in reverse order (most recent first)
+        // Most recent first
         for (uint256 i = 0; i < count; i++) {
             uint256 index = indices[indices.length - 1 - i];
             events[i] = eventLogs[index];
@@ -258,7 +254,7 @@ contract EventLogger is IEventLogger {
     }
     
     /**
-     * @dev Reject direct ETH transfers to prevent accidental loss
+     * @dev Reject ETH sent by mistake
      */
     receive() external payable {
         revert("EventLogger: ETH not accepted");

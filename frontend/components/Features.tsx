@@ -5,7 +5,6 @@ import {
 function Features() {
     return (
         <section className="py-20 px-6 max-w-6xl mx-auto">
-            {/* Features Section Title */}
             <div className="mb-12 text-center">
                 <h4 className="text-[#02476D] font-bold text-lg mb-2 tracking-wide">FEATURES</h4>
                 <h2 className="text-4xl md:text-5xl font-bold text-[#1D1D1F] mb-4">What B-Locate Offers</h2>
@@ -17,7 +16,6 @@ function Features() {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-16">
-                {/* Feature 1 — Real-time GPS Tracking */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <Radio size={48} className="stroke-[1.5px] text-[#1D1D1F]" />
                     <h3 className="text-xl md:text-2xl font-bold text-[#1D1D1F] leading-tight">
@@ -25,7 +23,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 2 — Health Sensor Monitoring */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <div className="w-12 h-12 rounded-full border-2 border-[#1D1D1F] flex items-center justify-center">
                         <Activity size={24} className="stroke-[2px] text-[#1D1D1F]" />
@@ -35,7 +32,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 3 — AI Summary */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <div className="w-12 h-12 rounded-lg border-2 border-[#1D1D1F] flex items-center justify-center">
                         <Bot size={28} className="stroke-[2px] text-[#1D1D1F]" />
@@ -45,7 +41,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 4 — Status Tracking */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <div className="w-12 h-12 rounded-lg border-2 border-[#1D1D1F] flex items-center justify-center">
                         <HeartPulse size={28} className="stroke-[2px] text-[#1D1D1F]" />
@@ -55,7 +50,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 5 — One-to-Many Caregiver View */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <Users size={48} className="stroke-[1.5px] text-[#1D1D1F]" />
                     <h3 className="text-xl md:text-2xl font-bold text-[#1D1D1F] leading-tight">
@@ -63,7 +57,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 6 — Smart Contract Access Control */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <ScrollText size={48} className="stroke-[1.5px] text-[#1D1D1F]" />
                     <h3 className="text-xl md:text-2xl font-bold text-[#1D1D1F] leading-tight">
@@ -71,7 +64,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 7 — Dashboard & Alerts */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <Bell size={48} className="stroke-[1.5px] text-[#1D1D1F]" />
                     <h3 className="text-xl md:text-2xl font-bold text-[#1D1D1F] leading-tight">
@@ -79,7 +71,6 @@ function Features() {
                     </h3>
                 </div>
 
-                {/* Feature 8 — Fast & Responsive App */}
                 <div className="flex flex-col items-center text-center gap-4">
                     <Zap size={48} className="stroke-[1.5px] text-[#1D1D1F] fill-[#1D1D1F]" />
                     <h3 className="text-xl md:text-2xl font-bold text-[#1D1D1F] leading-tight">

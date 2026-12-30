@@ -7,33 +7,29 @@ let eventDB = null
 let isInitialized = false
 
 /**
- * Initialize GunDB (Decentralized Graph Database)
+ * Start GunDB with local storage and a relay on port 8765
  */
 export async function initStorage() {
   try {
     console.log('Initializing decentralized storage (GunDB)...')
 
-    // Initialize Gun
-    // In a real DePIN setup, you would add peers here:
+    // No peers are configured, so data stays on this node. To replicate, add:
     // peers: ['http://peer1.com/gun', 'http://peer2.com/gun']
     
-    // Create HTTP server for Gun relay
     const server = http.createServer()
     
     gun = Gun({
-      file: 'data.json', // Local storage file
-      radisk: true, // Use Radix storage engine
-      web: server // HTTP server for Gun
+      file: 'data.json',
+      radisk: true,
+      web: server
     })
 
-    // Start Gun relay server
     server.listen(8765, () => {
       console.log('AXE relay enabled!')
     })
 
     console.log(`GunDB initialized`)
 
-    // Reference to the events node
     eventDB = gun.get('events')
 
     isInitialized = true
@@ -46,7 +42,7 @@ export async function initStorage() {
 }
 
 /**
- * Store event in GunDB
+ * Store an event in GunDB
  * @param {Object} eventData - Event data to store
  * @returns {Promise<string>} Entry ID (timestamp-based)
  */
@@ -63,22 +59,21 @@ export async function storeEvent(eventData) {
         storedAt: Date.now()
       }
 
-      // Use timestamp + random string as unique ID
+      // The random suffix separates events stored in the same millisecond
       const eventId = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
-      // Store in GunDB
       eventDB.get(eventId).put(enrichedEvent, (ack) => {
         if (ack.err) {
-          console.error('❌ Failed to store event:', ack.err)
+          console.error('Failed to store event:', ack.err)
           reject(new Error(ack.err))
         } else {
-          console.log(`💾 Event stored in GunDB: ${eventId}`)
+          console.log(`Event stored in GunDB: ${eventId}`)
           resolve(eventId)
         }
       })
 
     } catch (error) {
-      console.error('❌ Failed to store event:', error.message)
+      console.error('Failed to store event:', error.message)
       reject(error)
     }
   })
@@ -99,7 +94,7 @@ export function getStorageStatus() {
  * Close storage connection
  */
 export async function closeStorage() {
-  // Gun doesn't really "close" in the same way, but we can nullify
+  // Gun has no close method, so only the flag is reset
   isInitialized = false
   console.log('Storage connection closed')
 }

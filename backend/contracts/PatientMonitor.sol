@@ -6,8 +6,8 @@ import "./EventLogger.sol";
 
 /**
  * @title PatientMonitor
- * @dev Main contract that combines DeviceRegistry and EventLogger
- * @notice Single entry point for frontend - delegates to specialized contracts
+ * @notice Entry point for the frontend and backend
+ * @dev Deploys DeviceRegistry and EventLogger, then forwards calls to them
  */
 contract PatientMonitor {
     
@@ -42,19 +42,17 @@ contract PatientMonitor {
     // ============ Constructor ============
     
     /**
-     * @notice Deploy all sub-contracts with verification
+     * @notice Deploy DeviceRegistry and EventLogger
      */
     constructor() {
         owner = msg.sender;
         
-        // Deploy DeviceRegistry
         deviceRegistry = new DeviceRegistry();
         require(
             address(deviceRegistry) != address(0),
             "PatientMonitor: DeviceRegistry deployment failed"
         );
         
-        // Deploy EventLogger with reference to DeviceRegistry
         eventLogger = new EventLogger(address(deviceRegistry));
         require(
             address(eventLogger) != address(0),
@@ -100,14 +98,14 @@ contract PatientMonitor {
     function getGuardianDevices(
         address guardian
     ) external view returns (string[] memory) {
-        // Note: Returns unbounded array - use with pagination in frontend
+        // Returns the full list, with no pagination
         return deviceRegistry.getGuardianDevices(guardian);
     }
     
     function getPatientDevices(
         address patient
     ) external view returns (string[] memory) {
-        // Note: Returns unbounded array - use with pagination in frontend
+        // Returns the full list, with no pagination
         return deviceRegistry.getPatientDevices(patient);
     }
     
@@ -182,7 +180,7 @@ contract PatientMonitor {
     }
     
     /**
-     * @notice Get contract addresses for direct access
+     * @notice Get the addresses of the two sub-contracts
      * @return Addresses of DeviceRegistry and EventLogger
      */
     function getContractAddresses() 
@@ -197,7 +195,6 @@ contract PatientMonitor {
     
     /**
      * @notice Transfer ownership of the contract
-     * @dev Only current owner can call
      * @param newOwner Address of new owner
      */
     function transferOwnership(address newOwner) external onlyOwner {
@@ -209,7 +206,7 @@ contract PatientMonitor {
     }
     
     /**
-     * @dev Reject direct ETH transfers to prevent accidental loss
+     * @dev Reject ETH sent by mistake
      */
     receive() external payable {
         revert("PatientMonitor: ETH not accepted");

@@ -1,143 +1,91 @@
-# 🏥🩺 BLocate: Decentralized Health Monitoring
+# BLocate
 
-<div align="center">
- <img src="https://i.imgur.com/xNlL0xh.png" alt="BLocate Project Banner" style="max-width:1000px;width:100%;margin-bottom:18px;" />
-</div>
+![BLocate banner: Be There, Anywhere](https://i.imgur.com/xNlL0xh.png)
 
-A decentralized health monitoring system using ESP32 IoT sensors, blockchain, and a modern dashboard. Eliminates single points of failure and enables permissionless deployment.
+BLocate watches over people with dementia and older adults. A wearable sends heart rate, body temperature and GPS position. If a reading is abnormal, or the person moves more than 500 m from home, the backend alerts their guardian.
 
----
+Readings are stored in GunDB, a peer-to-peer database. For every alert, a hash of the reading is also written to an Ethereum smart contract, so the stored record can later be checked for changes.
 
-## 🚀 Project Overview
+## Project status
 
-**BLocate** enables real-time monitoring of patient vitals (heart rate, temperature, GPS location) through a fully decentralized architecture:
+This is a hackathon prototype. Do not use it for real medical monitoring.
 
-- ✅ Real-time Monitoring (IoT sensors)
-- ✅ Smart Geofencing (auto alerts)
-- ✅ AI Health Interpretation (Gemini AI)
-- ✅ Immutable Blockchain Verification
-- ✅ Decentralized Storage (GunDB)
-- ✅ Guardian Alerts
-- ✅ Modern Frontend Dashboard
+| Part | State |
+| --- | --- |
+| Backend: MQTT, classification, geofence, storage, on-chain logging | Implemented |
+| Alerts over WebSocket and Telegram | Backend only. The dashboard does not subscribe yet |
+| Wallet login, patient registration, patient list | Implemented, reads and writes the contract |
+| Vitals, distance, map and history in the dashboard | Placeholder data |
+| ESP32 firmware | Sends simulated readings. The sensors are not read yet |
 
----
+Patient names, ages and home coordinates are stored as plain text on a public blockchain. Only register made-up patients.
 
-## 🛠️ Tech Stack
+## How it works
 
-**Backend:**
+1. The wearable publishes a reading to an MQTT broker.
+2. The backend classifies it as `normal`, `alert` or `critical`, and checks the distance from home.
+3. For `alert` and `critical`, the backend notifies the guardian.
+4. The full reading is saved to GunDB.
+5. For `alert` and `critical`, a SHA-256 hash of the reading is written to the contract.
 
-<p align="center">
- <img src="https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white" />
- <img src="https://img.shields.io/badge/Solidity-363636?style=for-the-badge&logo=solidity&logoColor=white" />
- <img src="https://img.shields.io/badge/Hardhat-F7DF1E?style=for-the-badge&logo=ethereum&logoColor=black" />
- <img src="https://img.shields.io/badge/ethers.js-121D33?style=for-the-badge&logo=ethereum&logoColor=white" />
- <img src="https://img.shields.io/badge/GunDB-000000?style=for-the-badge&logo=database&logoColor=white" />
- <img src="https://img.shields.io/badge/MQTT-660066?style=for-the-badge&logo=mqtt&logoColor=white" />
- <img src="https://img.shields.io/badge/Gemini_AI-4285F4?style=for-the-badge&logo=google&logoColor=white" />
-</p>
+The diagrams below show the intended design. In the current code, the device connects over Wi-Fi instead of NB-IoT, IPFS is not used, and the dashboard does not read from GunDB.
 
-**Frontend:**
+![Planned hardware: an armband with an ESP32-S3, GPS, temperature and heart rate sensors, connected through NB-IoT](https://i.imgur.com/Mj2zeHv.png)
 
-<p align="center">
- <img src="https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" />
- <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
- <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
- <img src="https://img.shields.io/badge/TailwindCSS-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8" />
- <img src="https://img.shields.io/badge/Ethers.js-121D33?style=for-the-badge&logo=ethereum&logoColor=white" />
- <img src="https://img.shields.io/badge/GunDB-000000?style=for-the-badge&logo=database&logoColor=white" />
-</p>
+![Planned layers: devices, backend nodes, storage, blockchain and application](https://i.imgur.com/ZvZmli8.png)
 
----
+User flow (labels in Indonesian):
 
-## 🏗️ Architecture
+![User flow from login to registering a device and viewing patient history](https://i.imgur.com/vAbo7eK.png)
 
-![picture 0](https://i.imgur.com/Mj2zeHv.png)  
+## Run it locally
 
-![picture 2](https://i.imgur.com/ZvZmli8.png)  
+You need Node.js 20.9 or newer, [Mosquitto](https://mosquitto.org/download/), and a browser with MetaMask set to the Sepolia test network.
 
-No REST API required — frontend reads directly from blockchain + GunDB!
+1. Install the dependencies from the repository root:
 
----
+   ```bash
+   (cd backend && npm install)
+   (cd frontend && npm install)
+   ```
 
-## 👤 User Flow
+2. Create the backend settings file, then fill it in using the [backend README](backend/README.md#configuration):
 
-![picture 1](https://i.imgur.com/vAbo7eK.png)  
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
 
----
+3. Start the MQTT broker. The backend exits if it cannot reach one.
 
-## 📋 5 Steps to Run the Repository
+   ```bash
+   mosquitto -v
+   ```
 
-### 1️⃣ Install Dependencies Backend & Frontend
+4. Start the backend in a second terminal:
 
-```bash
-cd backend && npm install
-cd ../frontend && npm install
-```
+   ```bash
+   cd backend && npm start
+   ```
 
-### 2️⃣ Configure Backend Environment
+5. Start the frontend in a third terminal, then open <http://localhost:3000>:
 
-```bash
-cd ../backend
-cp .env.example .env
+   ```bash
+   cd frontend && npm run dev
+   ```
 
-# Edit the .env file with the following data:
+6. Send a test reading. The result appears in the backend terminal, not in the dashboard.
 
-# NODE_ID=patient-guardian-node-1
-# NODE_ENV=development
+   ```bash
+   mosquitto_pub -h localhost -t "patient/test-001/telemetry" \
+     -m '{"deviceId":"test-001","bpm":75,"temp":36.5,"gps":"14.5995,120.9842"}'
+   ```
 
-# MQTT_BROKER=mqtt://localhost:1883
-# MQTT_USERNAME=
-# MQTT_PASSWORD=
-
-# TON_RPC=https://eth-sepolia.g.alchemy.com/v2/YOUR_ALCHEMY_API_KEY
-# TON_PRIVATE_KEY=your_wallet_private_key_here
-# TON_CONTRACT_ADDRESS=0x0000000000000000000000000000000000000000
-
-# SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_ALCHEMY_API_KEY
-# PRIVATE_KEY=your_wallet_private_key_here
-
-# GEMINI_API_KEY=your_gemini_api_key_here
-# GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent
-# AI_ENABLED=true
-# AI_FALLBACK_MESSAGE=AI Unavailable
-```
-
-### 3️⃣ Run MQTT Broker
-
-```bash
-# Windows
-mosquitto -v
-# Mac/Linux
-brew install mosquitto && mosquitto -v
-```
-
-### 4️⃣ Start Backend & Frontend
-
-```bash
-# Backend
-cd backend
-npm start
-# Frontend (new terminal)
-cd frontend
-npm run dev
-```
-
-### 5️⃣ Test Data & Dashboard
-
-```bash
-# Publish sample data to MQTT (new terminal):
-mosquitto_pub -h localhost -t "patient/test-001/telemetry" -m '{"deviceId":"test-001","bpm":75,"temp":36.5,"gps":"14.5995,120.9842","timestamp":1700000000}'
-# Buka dashboard di browser:
-http://localhost:3000
-```
-
----
-
-## 📂 Directory Structure
+## Repository layout
 
 ```txt
-Blocate/
-├── backend/   # Node.js backend, smart contracts, MQTT, GunDB
-├── frontend/  # Next.js dashboard
-└── README.md  # Root project info
+backend/    Node.js service, smart contracts and deploy scripts
+frontend/   Next.js landing page and guardian dashboard
+scripts/    ESP32 firmware and a simulated sensor for testing
 ```
+
+See the [backend README](backend/README.md) and the [frontend README](frontend/README.md) for details.

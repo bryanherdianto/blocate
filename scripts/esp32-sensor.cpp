@@ -1,13 +1,14 @@
 /**
- * ESP32/Arduino MQTT Patient Monitor
+ * ESP32 patient monitor: publishes readings over MQTT.
+ * Readings are simulated for now, see readSensors().
  * 
- * Hardware Requirements:
+ * Planned hardware:
  * - ESP32 board
  * - MAX30102 (Heart rate & SpO2 sensor)
  * - MLX90614 or DS18B20 (Temperature sensor)
  * - GPS module (NEO-6M or similar)
  * 
- * Libraries Required:
+ * Libraries:
  * - PubSubClient (MQTT)
  * - WiFi
  * - ArduinoJson
@@ -17,31 +18,28 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
-// WiFi credentials
+// WiFi credentials. Do not commit real ones
 const char* ssid = "Mesh18";
 const char* password = "18181818";
 
-// MQTT Broker settings
-const char* mqtt_server = "10.160.83.208";  // Your computer's IP running MQTT broker
+// MQTT broker
+const char* mqtt_server = "10.160.83.208";  // IP of the computer running the broker
 const int mqtt_port = 1883;
 const char* device_id = "patient-001";
 
-// Topics
 char telemetry_topic[50];
 char alert_topic[50];
 
-// WiFi and MQTT clients
 WiFiClient espClient;
 PubSubClient client(espClient);
 
-// Sensor data (mock values for testing)
+// Latest readings
 float currentBPM = 75.0;
 float currentTemp = 36.5;
 String currentGPS = "14.5995,120.9842";
 
-// Timing
 unsigned long lastPublish = 0;
-const long publishInterval = 600000;  // Publish every 10 minutes (600,000ms)
+const long publishInterval = 600000;  // 10 minutes
 
 void setup() {
   Serial.begin(115200);
@@ -51,14 +49,11 @@ void setup() {
   Serial.println("Patient Guardian - ESP32 IoT Node");
   Serial.println("========================================");
   
-  // Setup MQTT topics
   sprintf(telemetry_topic, "patient/%s/telemetry", device_id);
   sprintf(alert_topic, "patient/%s/alert", device_id);
   
-  // Connect to WiFi
   setupWiFi();
   
-  // Setup MQTT
   client.setServer(mqtt_server, mqtt_port);
   client.setCallback(mqttCallback);
   
@@ -67,21 +62,17 @@ void setup() {
 }
 
 void loop() {
-  // Maintain MQTT connection
   if (!client.connected()) {
     reconnectMQTT();
   }
   client.loop();
   
-  // Publish telemetry data periodically
   unsigned long currentMillis = millis();
   if (currentMillis - lastPublish >= publishInterval) {
     lastPublish = currentMillis;
     
-    // Read sensors (mock data for now)
     readSensors();
     
-    // Publish telemetry
     publishTelemetry();
   }
 }
@@ -97,7 +88,7 @@ void setupWiFi() {
     Serial.print(".");
   }
   
-  Serial.println("\n✅ WiFi connected!");
+  Serial.println("\nWiFi connected!");
   Serial.print("IP address: ");
   Serial.println(WiFi.localIP());
 }
@@ -107,9 +98,9 @@ void reconnectMQTT() {
     Serial.print("Connecting to MQTT broker...");
     
     if (client.connect(device_id)) {
-      Serial.println(" ✅ Connected!");
+      Serial.println(" Connected!");
     } else {
-      Serial.print(" ❌ Failed, rc=");
+      Serial.print(" Failed, rc=");
       Serial.print(client.state());
       Serial.println(" Retrying in 5 seconds...");
       delay(5000);
@@ -123,28 +114,25 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 }
 
 void readSensors() {
-  // TODO: Replace with actual sensor readings
-  // For now, generate mock data with slight variations
-  
-  // Simulate heart rate variation (60-80 BPM normal range)
+  // TODO: read the real sensors instead of generating values
+  // 60 to 79 BPM
   currentBPM = 70.0 + random(-10, 10);
   
-  // Simulate temperature variation (36.0-37.5°C normal range)
+  // 36.0 to 36.9 °C
   currentTemp = 36.5 + (random(-5, 5) / 10.0);
   
-  // Simulate slight GPS movement
+  // Up to about 0.8 km from central Manila, so it can trigger the geofence
   float lat = 14.5995 + (random(-50, 50) / 10000.0);
   float lng = 120.9842 + (random(-50, 50) / 10000.0);
   currentGPS = String(lat, 6) + "," + String(lng, 6);
   
-  Serial.println("\n📊 Sensor Readings:");
+  Serial.println("\nSensor Readings:");
   Serial.printf("   BPM: %.1f\n", currentBPM);
   Serial.printf("   Temp: %.1f°C\n", currentTemp);
   Serial.printf("   GPS: %s\n", currentGPS.c_str());
 }
 
 void publishTelemetry() {
-  // Create JSON document
   StaticJsonDocument<256> doc;
   
   doc["deviceId"] = device_id;
@@ -153,24 +141,21 @@ void publishTelemetry() {
   doc["gps"] = currentGPS;
   doc["timestamp"] = millis();
   
-  // Serialize JSON to string
   char jsonBuffer[256];
   serializeJson(doc, jsonBuffer);
   
-  // Publish to MQTT
-  Serial.println("\n📤 Publishing telemetry...");
+  Serial.println("\nPublishing telemetry...");
   Serial.printf("   Topic: %s\n", telemetry_topic);
   Serial.printf("   Payload: %s\n", jsonBuffer);
   
   if (client.publish(telemetry_topic, jsonBuffer)) {
-    Serial.println("   ✅ Published successfully!");
+    Serial.println("   Published successfully!");
   } else {
-    Serial.println("   ❌ Publish failed!");
+    Serial.println("   Publish failed!");
   }
 }
 
 void publishAlert() {
-  // Create alert JSON
   StaticJsonDocument<256> doc;
   
   doc["deviceId"] = device_id;
@@ -181,30 +166,28 @@ void publishAlert() {
   doc["gps"] = currentGPS;
   doc["timestamp"] = millis();
   
-  // Serialize and publish
   char jsonBuffer[256];
   serializeJson(doc, jsonBuffer);
   
-  Serial.println("\n🚨 Publishing ALERT...");
+  Serial.println("\nPublishing ALERT...");
   Serial.printf("   Topic: %s\n", alert_topic);
   
   if (client.publish(alert_topic, jsonBuffer)) {
-    Serial.println("   ✅ Alert sent!");
+    Serial.println("   Alert sent!");
   } else {
-    Serial.println("   ❌ Alert failed!");
+    Serial.println("   Alert failed!");
   }
 }
 
-// Example: Call this function when emergency button is pressed
-// You can connect a button to a GPIO pin and call this in the interrupt
+// Not connected to a button yet. Call it from loop(), not from an interrupt:
+// publishing over the network is too slow for an interrupt handler
 void onEmergencyButton() {
-  Serial.println("\n⚠️  EMERGENCY BUTTON PRESSED!");
+  Serial.println("\nEMERGENCY BUTTON PRESSED!");
   publishAlert();
 }
 
 /*
- * HARDWARE SETUP GUIDE
- * ====================
+ * Planned wiring
  * 
  * MAX30102 (Heart Rate Sensor):
  * - VIN  -> 3.3V

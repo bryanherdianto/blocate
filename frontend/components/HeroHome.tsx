@@ -21,9 +21,8 @@ function HeroHome() {
                     <span>Get Started</span>
                 </Link>
 
-                {/* Social Proof */}
+                {/* Technology */}
                 <div className="flex items-center gap-8 text-gray-400 grayscale opacity-80 hover:grayscale-0 hover:opacity-100 transition-all duration-500">
-                    {/* Mock "Featured on App Store" Badge */}
                     <div className="flex items-center gap-2">
                         <Radio size={32} className="stroke-[1.5px]" />
                         <div className="flex flex-col items-start text-xs font-sans leading-tight">
@@ -34,7 +33,6 @@ function HeroHome() {
 
                     <div className="h-8 w-px bg-gray-300/50"></div>
 
-                    {/* Mock "Featured in Forbes" Badge */}
                     <div className="flex items-center gap-2">
                         <ScrollText size={28} className="stroke-[1.5px]" />
                         <div className="flex flex-col items-start text-xs font-sans leading-tight">

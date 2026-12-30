@@ -21,6 +21,7 @@ export default function HistoryPage() {
   const path = usePathname();
   const router = useRouter();
 
+  // Placeholder data: history is not loaded from GunDB or the contract yet
   const payload = [
     {
       id: "2c8706fb-53c2-46e2-8467-9867024a648e",
@@ -103,7 +104,7 @@ export default function HistoryPage() {
 
   return (
     <div className="h-screen w-full flex bg-[#02476D] font-sans">
-      {/* Left Panel: Branding & Pattern (Hidden on mobile, visible on medium screens and up) */}
+      {/* Left Panel: Branding & Pattern */}
       <div className="hidden md:flex md:w-1/4 bg-[#02476D] relative flex-col items-center justify-center p-4 text-white">
         <div className="absolute inset-0 z-0">
           <Image
@@ -115,11 +116,10 @@ export default function HistoryPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <Sidebar path={path} />
       </div>
 
-      {/* Right Panel: Patients */}
+      {/* Right Panel: History */}
       <div className="w-full md:w-3/4 flex flex-col">
         <div className="w-full flex flex-col space-y-6 h-full px-4 sm:px-12 py-7.5 bg-white rounded-2xl text-[#003552] overflow-hidden">
           {/* Breadcrumb */}
@@ -213,7 +213,7 @@ export default function HistoryPage() {
                   </div>
                 </div>
 
-                {/* Distance + Buttons*/}
+                {/* Distance + Buttons */}
                 <div className="flex items-center justify-between z-10">
                   <p className="text-2xl">Jarak: {data.distance} m</p>
                   <div className="flex gap-4">

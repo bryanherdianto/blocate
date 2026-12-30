@@ -2,7 +2,8 @@ import fetch from 'node-fetch'
 import { config } from './config.js'
 
 /**
- * Interpret patient health data using Gemini AI
+ * Ask Gemini for a short interpretation of the vitals. Returns the fallback
+ * message instead of throwing when AI is off, slow or failing.
  * @param {Object} sensorData - Sensor readings {bpm, temp, gps}
  * @returns {Promise<string>} AI interpretation
  */
