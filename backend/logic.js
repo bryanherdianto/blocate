@@ -81,6 +81,18 @@ export async function processTelemetry(payload) {
       processedAt: Date.now()
     }
 
+    const needsAlert = eventType === 'alert' || eventType === 'critical'
+
+    // Notify before the GunDB and on-chain writes, which can be slow or fail
+    if (needsAlert) {
+      try {
+        console.log(`Triggering guardian notifications...`)
+        await notifyGuardian(deviceId, eventData)
+      } catch (error) {
+        console.error(`Notification failed: ${error.message}`)
+      }
+    }
+
     // Store full data in GunDB
     console.log(`Storing event in GunDB...`)
     const storageId = await storeEvent(eventData)
@@ -88,25 +100,15 @@ export async function processTelemetry(payload) {
 
     // Log to blockchain ONLY for alerts and critical events (save gas)
     let blockchainResult = null
-    if (eventType === 'alert' || eventType === 'critical') {
-      if (registered) {
-        try {
-          console.log(`Logging ${eventType} event to blockchain...`)
-          blockchainResult = await logEventToChain(deviceId, eventData, eventType)
-          console.log(`⛓️  Event logged to blockchain`)
-        } catch (error) {
-          console.error(`Blockchain logging failed: ${error.message}`)
-        }
-      }
-      
-      // ALWAYS NOTIFY GUARDIAN for alerts and critical events (even if not on blockchain)
+    if (registered && needsAlert) {
       try {
-        console.log(`Triggering guardian notifications...`)
-        await notifyGuardian(deviceId, eventData)
+        console.log(`Logging ${eventType} event to blockchain...`)
+        blockchainResult = await logEventToChain(deviceId, eventData, eventType)
+        console.log(`⛓️  Event logged to blockchain`)
       } catch (error) {
-        console.error(`Notification failed: ${error.message}`)
+        console.error(`Blockchain logging failed: ${error.message}`)
       }
-    } else if (registered && eventType === 'normal') {
+    } else if (registered) {
       console.log(`ℹ️  Normal event - skipping blockchain (saved gas)`)
     }
 
@@ -148,6 +150,15 @@ export async function processAlert(payload) {
       processedAt: Date.now()
     }
 
+    // Notify the guardian first: a failed GunDB or on-chain write must never
+    // block or delay an emergency alert
+    try {
+      console.log(`Triggering guardian notifications...`)
+      await notifyGuardian(payload.deviceId, eventData)
+    } catch (error) {
+      console.error(`Notification failed: ${error.message}`)
+    }
+
     // Store in GunDB
     const gunDbId = await storeEvent(eventData)
     console.log(`💾 Alert stored in GunDB: ${gunDbId}`)
@@ -165,11 +176,6 @@ export async function processAlert(payload) {
           'critical'
         )
         console.log(`⛓️  Alert logged to blockchain`)
-        
-        // NOTIFY GUARDIAN for manual alerts
-        console.log(`Triggering guardian notifications...`)
-        await notifyGuardian(payload.deviceId, eventData)
-        
       } catch (error) {
         console.error(`Failed to log alert to blockchain: ${error.message}`)
       }

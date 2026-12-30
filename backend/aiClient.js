@@ -40,7 +40,7 @@ Keep it under 10 words.`
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(requestBody),
-        timeout: 5000
+        signal: AbortSignal.timeout(5000)
       }
     )
 
