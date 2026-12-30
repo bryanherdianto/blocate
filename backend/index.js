@@ -13,22 +13,19 @@ import {
 } from './notificationService.js'
 import http from 'http'
 
-// State
 let isRunning = false
 let httpServer = null
 
 /**
- * Handle incoming MQTT messages
+ * Validate an MQTT message and route it by topic
  */
 async function handleMQTTMessage(topic, payload) {
   try {
-    // Validate data
     if (!validateTelemetryData(payload)) {
       console.error('Invalid telemetry data received')
       return
     }
 
-    // Route based on topic
     if (topic.includes('/telemetry')) {
       await processTelemetry(payload)
     } else if (topic.includes('/alert')) {
@@ -41,7 +38,7 @@ async function handleMQTTMessage(topic, payload) {
 }
 
 /**
- * Initialize all DePIN node components
+ * Start every component in order. Any failure here exits the process.
  */
 async function initializeDePINNode() {
   try {
@@ -53,7 +50,6 @@ async function initializeDePINNode() {
     console.log(`Node ID: ${config.NODE_ID}`)
     console.log(`Environment: ${config.NODE_ENV}\n`)
 
-    // Validate configuration
     console.log('Validating configuration...')
     const configErrors = validateConfig()
     if (configErrors.length > 0) {
@@ -61,30 +57,25 @@ async function initializeDePINNode() {
       console.log()
     }
 
-    // Initialize storage layer (GunDB)
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     console.log('Stage 1: Decentralized Storage')
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     await initStorage()
 
-    // Initialize blockchain layer
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     console.log('Stage 2: Blockchain Integration')
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     await initBlockchain()
 
-    // Initialize MQTT client
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     console.log('Stage 3: IoT Communication Layer')
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     await initMQTT(handleMQTTMessage)
 
-    // Initialize notification services
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     console.log('Stage 4: Guardian Notification System')
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     
-    // Create HTTP server for WebSocket
     if (config.WEBSOCKET_ENABLED) {
       httpServer = http.createServer()
       initWebSocketNotifications(httpServer)
@@ -93,7 +84,6 @@ async function initializeDePINNode() {
       })
     }
 
-    // Display status
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     console.log('DePIN Node Status')
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
@@ -151,7 +141,7 @@ async function initializeDePINNode() {
 }
 
 /**
- * Graceful shutdown
+ * Close all connections, then exit
  */
 async function shutdown() {
   if (!isRunning) return
@@ -177,7 +167,6 @@ async function shutdown() {
   }
 }
 
-// Handle shutdown signals
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 process.on('uncaughtException', (error) => {
@@ -185,5 +174,4 @@ process.on('uncaughtException', (error) => {
   shutdown()
 })
 
-// Start the DePIN node
 initializeDePINNode()

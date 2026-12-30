@@ -3,7 +3,6 @@ import Image from "next/image"
 function Company() {
     return (
         <section className="py-20 px-6 max-w-6xl mx-auto">
-            {/* Company Section Title */}
             <div className="mb-12 text-center">
                 <h4 className="text-[#02476D] font-bold text-lg mb-2 tracking-wide">THEY TRUST US</h4>
                 <h2 className="text-4xl md:text-5xl font-bold text-[#1D1D1F] mb-4">Trusted by Leading Organizations</h2>

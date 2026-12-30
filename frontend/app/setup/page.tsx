@@ -5,7 +5,6 @@ import Image from "next/image";
 import { ethers } from "ethers";
 import { useRouter } from "next/navigation";
 
-// Contract details (same as in your main.js)
 const CONTRACT_ADDRESS = "0xF9C608cD2E5Ae512C93C2597aC86764c99C9021C";
 const CONTRACT_ABI = [
   "function setGuardianName(string name)",
@@ -46,13 +45,12 @@ export default function Setup() {
             signer
           );
 
-          // Check if guardian name is already set
           try {
             const guardianName = await contractInstance.getGuardianName(
               accounts[0]
             );
             if (guardianName && guardianName.trim() !== "") {
-              router.push("/patient"); // Redirect if name is set
+              router.push("/patient"); // Name already set
               return;
             }
           } catch (e) {
@@ -150,7 +148,7 @@ export default function Setup() {
         </div>
       </div>
 
-      {/* Right Panel: Signup Form */}
+      {/* Right Panel: Guardian Name Form */}
       <div className="w-full md:w-1/2 md:ml-[50%] min-h-screen flex items-center justify-center p-6 md:p-12 bg-white">
         <div className="w-full max-w-md space-y-6">
           <div className="flex md:hidden flex-col items-center mb-8">

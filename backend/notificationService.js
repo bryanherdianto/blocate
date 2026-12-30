@@ -3,15 +3,15 @@ import fetch from 'node-fetch'
 import { config } from './config.js'
 import { getDeviceInfo } from './tonBlockchain.js'
 
-// ============ State Management ============
+// ============ State ============
 
 let wss = null
 const guardianConnections = new Map() // Map<guardianAddress, Set<WebSocket>>
 
-// ============ WebSocket Real-Time Notifications ============
+// ============ WebSocket ============
 
 /**
- * Initialize WebSocket server for real-time browser notifications
+ * Start the WebSocket server that pushes alerts to browsers
  * @param {Object} httpServer - HTTP server instance to attach to
  */
 export function initWebSocketNotifications(httpServer) {
@@ -26,13 +26,13 @@ export function initWebSocketNotifications(httpServer) {
   })
 
   wss.on('connection', (ws, request) => {
-    console.log('📱 New WebSocket connection')
+    console.log('New WebSocket connection')
 
     ws.on('message', (message) => {
       try {
         const data = JSON.parse(message.toString())
         
-        // Client sends guardian address + optional contact info to subscribe
+        // The address is not verified: any client can subscribe as any guardian
         if (data.type === 'subscribe' && data.guardianAddress) {
           const address = data.guardianAddress.toLowerCase()
           
@@ -43,7 +43,6 @@ export function initWebSocketNotifications(httpServer) {
           
           ws.guardianAddress = address
           
-          // Auto-register contact info if provided
           if (data.telegramChatId || data.email) {
             const contacts = {}
             if (data.telegramChatId) contacts.telegramChatId = data.telegramChatId
@@ -57,7 +56,7 @@ export function initWebSocketNotifications(httpServer) {
             message: 'Successfully subscribed to notifications'
           }))
           
-          console.log(`✅ Guardian ${address} subscribed for notifications`)
+          console.log(`Guardian ${address} subscribed for notifications`)
         }
       } catch (error) {
         console.error('WebSocket message error:', error.message)
@@ -82,11 +81,11 @@ export function initWebSocketNotifications(httpServer) {
     })
   })
 
-  console.log(`✅ WebSocket notification server started on ${config.WEBSOCKET_PORT}`)
+  console.log(`WebSocket notification server started on ${config.WEBSOCKET_PORT}`)
 }
 
 /**
- * Send real-time notification to guardian via WebSocket
+ * Send an alert to every open connection of a guardian
  * @param {string} guardianAddress - Guardian wallet address
  * @param {Object} alert - Alert data
  */
@@ -97,7 +96,7 @@ export async function sendWebSocketNotification(guardianAddress, alert) {
   const connections = guardianConnections.get(address)
 
   if (!connections || connections.size === 0) {
-    console.log(`ℹ️  No active WebSocket connections for guardian ${address}`)
+    console.log(`No active WebSocket connections for guardian ${address}`)
     return
   }
 
@@ -118,14 +117,14 @@ export async function sendWebSocketNotification(guardianAddress, alert) {
   })
 
   if (sentCount > 0) {
-    console.log(`📱 WebSocket alert sent to ${sentCount} connection(s) for guardian ${address}`)
+    console.log(`WebSocket alert sent to ${sentCount} connection(s) for guardian ${address}`)
   }
 }
 
-// ============ WebSocket Real-Time Notifications ============
+// ============ Telegram ============
 
 /**
- * Send Telegram notification to guardian
+ * Send an alert to a Telegram chat
  * @param {string} telegramChatId - Guardian's Telegram chat ID
  * @param {Object} alert - Alert data
  */
@@ -136,23 +135,19 @@ export async function sendTelegramNotification(telegramChatId, alert) {
 
   const { deviceId, patientName, alertType, message, bpm, temp, gps } = alert
 
-  let emoji = '⚠️'
-  if (alertType === 'critical') emoji = '🚨'
-  if (alertType === 'geofence') emoji = '📍'
-
   const text = `
-${emoji} *PATIENT ALERT: ${alertType.toUpperCase()}*
+*PATIENT ALERT: ${alertType.toUpperCase()}*
 
-👤 *Patient:* ${patientName || 'Unknown'}
-🔖 *Device:* \`${deviceId}\`
-🕐 *Time:* ${new Date().toLocaleString()}
+*Patient:* ${patientName || 'Unknown'}
+*Device:* \`${deviceId}\`
+*Time:* ${new Date().toLocaleString()}
 
-📊 *Vital Signs:*
-❤️ Heart Rate: *${bpm} BPM* ${bpm > 120 || bpm < 50 ? '⚠️ ABNORMAL' : '✓'}
-🌡️ Temperature: *${temp}°C* ${temp > 38 || temp < 35.5 ? '⚠️ ABNORMAL' : '✓'}
+*Vital signs:*
+Heart rate: *${bpm} BPM* (${bpm > 120 || bpm < 50 ? 'ABNORMAL' : 'normal'})
+Temperature: *${temp}°C* (${temp > 38 || temp < 35.5 ? 'ABNORMAL' : 'normal'})
 
-💡 *Reason:* ${message}
-${gps ? `\n📍 [View Location on Map](https://www.google.com/maps?q=${gps})` : ''}
+*Reason:* ${message}
+${gps ? `\n[View Location on Map](https://www.google.com/maps?q=${gps})` : ''}
   `.trim()
 
   const url = `https://api.telegram.org/bot${config.TELEGRAM_BOT_TOKEN}/sendMessage`
@@ -174,7 +169,7 @@ ${gps ? `\n📍 [View Location on Map](https://www.google.com/maps?q=${gps})` : 
     const result = await response.json()
 
     if (result.ok) {
-      console.log(`📱 Telegram alert sent to chat ${telegramChatId}`)
+      console.log(`Telegram alert sent to chat ${telegramChatId}`)
       return result
     } else {
       console.error(`Telegram API error:`, result.description)
@@ -186,10 +181,9 @@ ${gps ? `\n📍 [View Location on Map](https://www.google.com/maps?q=${gps})` : 
   }
 }
 
-// ============ Guardian Contact Information Storage ============
+// ============ Guardian Contacts ============
 
-// In-memory storage for guardian contact info
-// In production, this should be in a database or blockchain
+// Kept in memory only, so contacts are lost on restart
 const guardianContacts = new Map()
 
 /**
@@ -199,7 +193,7 @@ const guardianContacts = new Map()
  */
 export function registerGuardianContacts(guardianAddress, contacts) {
   guardianContacts.set(guardianAddress.toLowerCase(), contacts)
-  console.log(`✅ Guardian contacts registered for ${guardianAddress}`)
+  console.log(`Guardian contacts registered for ${guardianAddress}`)
 }
 
 /**
@@ -211,16 +205,16 @@ export function getGuardianContacts(guardianAddress) {
   return guardianContacts.get(guardianAddress.toLowerCase()) || {}
 }
 
-// ============ Unified Notification Dispatcher ============
+// ============ Dispatch ============
 
 /**
- * Send alert to guardian through all configured channels
+ * Send an alert to the guardian through every enabled channel. Needs the
+ * blockchain connection, because the guardian address comes from the contract.
  * @param {string} deviceId - Device that triggered the alert
  * @param {Object} alertData - Alert information
  */
 export async function notifyGuardian(deviceId, alertData) {
   try {
-    // Get device info from blockchain to find guardian
     const deviceInfo = await getDeviceInfo(deviceId)
     if (!deviceInfo || !deviceInfo.guardian) {
       console.warn(`Cannot notify: No guardian found for device ${deviceId}`)
@@ -230,7 +224,6 @@ export async function notifyGuardian(deviceId, alertData) {
     const guardianAddress = deviceInfo.guardian
     const contacts = getGuardianContacts(guardianAddress)
 
-    // Prepare alert message
     const alert = {
       deviceId,
       patientName: deviceInfo.fullName || 'Unknown',
@@ -244,14 +237,13 @@ export async function notifyGuardian(deviceId, alertData) {
       aiInterpretation: alertData.aiInterpretation
     }
 
-    console.log(`\n🔔 NOTIFYING GUARDIAN: ${guardianAddress}`)
+    console.log(`\nNOTIFYING GUARDIAN: ${guardianAddress}`)
     console.log(`   Patient: ${alert.patientName}`)
     console.log(`   Alert Type: ${alert.alertType}`)
     console.log(`   Reason: ${alert.message}`)
 
     const notifications = []
 
-    // 1. WebSocket (real-time browser notification)
     if (config.WEBSOCKET_ENABLED) {
       notifications.push(
         sendWebSocketNotification(guardianAddress, alert).catch(err => 
@@ -260,7 +252,6 @@ export async function notifyGuardian(deviceId, alertData) {
       )
     }
 
-    // 2. Telegram
     if (config.TELEGRAM_ENABLED && contacts.telegramChatId) {
       notifications.push(
         sendTelegramNotification(contacts.telegramChatId, alert).catch(err =>
@@ -269,10 +260,9 @@ export async function notifyGuardian(deviceId, alertData) {
       )
     }
 
-    // Send all notifications in parallel
     await Promise.allSettled(notifications)
 
-    console.log(`✅ Guardian notification process completed\n`)
+    console.log(`Guardian notification process completed\n`)
 
   } catch (error) {
     console.error('Failed to notify guardian:', error.message)
@@ -280,7 +270,7 @@ export async function notifyGuardian(deviceId, alertData) {
 }
 
 /**
- * Determine human-readable alert message
+ * Build the reason text shown in an alert
  * @param {Object} data - Alert data
  * @returns {string} Alert message
  */

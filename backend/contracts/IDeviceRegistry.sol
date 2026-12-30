@@ -3,7 +3,7 @@ pragma solidity ^0.8.20;
 
 /**
  * @title IDeviceRegistry
- * @dev Interface for device registration and management
+ * @dev Interface used by EventLogger to look up devices
  */
 interface IDeviceRegistry {
     

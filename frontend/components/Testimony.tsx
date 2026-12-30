@@ -27,7 +27,6 @@ const testimonials = [
 export default function Testimony() {
   return (
     <section className="py-20 px-6 max-w-6xl mx-auto">
-      {/* Testimony Section Title */}
       <div className="mb-2 text-center">
         <h4 className="text-[#02476D] font-bold text-lg mb-2 tracking-wide">TESTIMONIALS</h4>
         <h2 className="text-4xl md:text-5xl font-bold text-[#1D1D1F] mb-4">What Our Customers Say</h2>

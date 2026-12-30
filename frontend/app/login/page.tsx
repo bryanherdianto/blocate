@@ -5,7 +5,6 @@ import Image from "next/image";
 import { ethers } from "ethers";
 import { useRouter } from "next/navigation";
 
-// Contract details
 const CONTRACT_ADDRESS = "0xF9C608cD2E5Ae512C93C2597aC86764c99C9021C";
 const CONTRACT_ABI = [
   "function getGuardianName(address guardian) view returns (string)",
@@ -18,13 +17,13 @@ export default function Login() {
   const [countdown, setCountdown] = useState<number>(5);
   const router = useRouter();
 
-  // This effect checks for an existing connection on page load
+  // Skip the login page if a wallet is already connected
   useEffect(() => {
     const checkForExistingConnection = async () => {
       if (window.ethereum) {
         try {
           const provider = new ethers.BrowserProvider(window.ethereum);
-          // Use eth_accounts to check for existing permissions without prompting the user
+          // Unlike eth_requestAccounts, this does not open a MetaMask prompt
           const accounts = await provider.send("eth_accounts", []);
 
           if (accounts.length > 0) {
@@ -39,10 +38,8 @@ export default function Login() {
               const guardianName = await contract.getGuardianName(accounts[0]);
 
               if (guardianName && guardianName.trim() !== "") {
-                // If name is set, go to patient page
                 router.push("/patient");
               } else {
-                // If connected but no name, go to setup
                 router.push("/setup");
               }
             } catch (e) {
@@ -89,7 +86,7 @@ export default function Login() {
     }
   }, []);
 
-  // This effect handles the redirect after a NEW connection
+  // After a new connection, count down 5 seconds and go to setup
   useEffect(() => {
     if (defaultAccount) {
       const timer = setInterval(() => {
@@ -121,7 +118,6 @@ export default function Login() {
           />
         </div>
 
-        {/* Content */}
         <div className="relative z-10 flex flex-col items-center animate-fade-in-up">
           {/* Main Large Logo */}
           <Image
@@ -138,12 +134,12 @@ export default function Login() {
       {/* Right Panel: Login Form */}
       <div className="w-full md:w-1/2 md:ml-[50%] min-h-screen flex items-center justify-center p-6 md:p-12 bg-white">
         <div className="w-full max-w-md space-y-8">
-          {/* Mobile Logo (Visible only on small screens) */}
+          {/* Mobile Logo */}
           <div className="flex md:hidden flex-col items-center mb-8">
             <Image
               src="/logo.png"
               alt="B-Locate Logo"
-              width={80} // Smaller size for mobile
+              width={80}
               height={80}
             />
             <h2 className="text-2xl font-bold text-[#0C3B5E] mt-2">B-Locate</h2>

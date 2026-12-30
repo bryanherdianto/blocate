@@ -3,14 +3,12 @@ import hre from "hardhat";
 async function main() {
   console.log("Testing Smart Contracts\n");
 
-  // Get test accounts
   const [patient, guardian, backend] = await hre.ethers.getSigners();
   console.log("Patient address:", patient.address);
   console.log("Guardian address:", guardian.address);
   console.log("Backend node address:", backend.address);
   console.log("");
 
-  // Deploy contracts
   console.log("Deploying PatientMonitor...");
   const PatientMonitor = await hre.ethers.getContractFactory("PatientMonitor");
   const patientMonitor = await PatientMonitor.deploy();
@@ -19,14 +17,14 @@ async function main() {
   console.log("Deployed to:", contractAddress);
   console.log("");
 
-  // Test 1: Register Device
+  // TODO: outdated call. registerDevice also needs fullName, age and homeLocation.
+  // The logEvent calls below will fail too: only the patient or guardian may log.
   console.log("Test 1: Registering device...");
   const deviceId = "ESP32-TEST-001";
   const tx1 = await patientMonitor.connect(patient).registerDevice(deviceId, guardian.address);
   await tx1.wait();
   console.log("Device registered!");
 
-  // Verify registration
   const device = await patientMonitor.getDevice(deviceId);
   console.log("   Device ID:", device.deviceId);
   console.log("   Patient:", device.patient);
@@ -34,7 +32,6 @@ async function main() {
   console.log("   Active:", device.isActive);
   console.log("");
 
-  // Test 2: Log Normal Event
   console.log("Test 2: Logging normal event...");
   const normalHash = hre.ethers.keccak256(hre.ethers.toUtf8Bytes(JSON.stringify({
     deviceId,
@@ -49,7 +46,6 @@ async function main() {
   console.log("   Event hash:", normalHash);
   console.log("");
 
-  // Test 3: Log Alert Event
   console.log("Test 3: Logging alert event...");
   const alertHash = hre.ethers.keccak256(hre.ethers.toUtf8Bytes(JSON.stringify({
     deviceId,
@@ -64,7 +60,6 @@ async function main() {
   console.log("   Event hash:", alertHash);
   console.log("");
 
-  // Test 4: Log Critical Event
   console.log("Test 4: Logging critical event...");
   const criticalHash = hre.ethers.keccak256(hre.ethers.toUtf8Bytes(JSON.stringify({
     deviceId,
@@ -79,7 +74,6 @@ async function main() {
   console.log("   Event hash:", criticalHash);
   console.log("");
 
-  // Test 5: Get Device Events
   console.log("Test 5: Retrieving device events...");
   const events = await patientMonitor.getDeviceEvents(deviceId, 10);
   console.log(`Found ${events.length} events for device ${deviceId}`);
@@ -93,7 +87,6 @@ async function main() {
   });
   console.log("");
 
-  // Test 6: Change Guardian
   console.log("Test 6: Changing guardian...");
   const [, , , newGuardian] = await hre.ethers.getSigners();
   const tx5 = await patientMonitor.connect(patient).changeGuardian(deviceId, newGuardian.address);
@@ -101,30 +94,28 @@ async function main() {
   console.log("Guardian changed to:", newGuardian.address);
   console.log("");
 
-  // Test 7: Get Statistics
-  console.log("🧪 Test 7: Getting statistics...");
+  console.log("Test 7: Getting statistics...");
   const totalDevices = await patientMonitor.getTotalDevices();
   const totalEvents = await patientMonitor.getTotalEvents();
-  console.log("✅ Total devices:", totalDevices.toString());
-  console.log("✅ Total events:", totalEvents.toString());
+  console.log("Total devices:", totalDevices.toString());
+  console.log("Total events:", totalEvents.toString());
   console.log("");
 
-  // Test 8: Deactivate Device
-  console.log("🧪 Test 8: Deactivating device...");
+  console.log("Test 8: Deactivating device...");
   const tx6 = await patientMonitor.connect(patient).deactivateDevice(deviceId);
   await tx6.wait();
   const isActive = await patientMonitor.isDeviceActive(deviceId);
-  console.log("✅ Device active status:", isActive);
+  console.log("Device active status:", isActive);
   console.log("");
 
-  console.log("🎉 All tests passed successfully!");
-  console.log("\n💡 Contract is ready for integration with your backend!");
+  console.log("All tests passed successfully!");
+  console.log("\nContract is ready for integration with your backend!");
   console.log("   Use this address in .env: TON_CONTRACT_ADDRESS=" + contractAddress);
 }
 
 main()
   .then(() => process.exit(0))
   .catch((error) => {
-    console.error("❌ Test failed:", error);
+    console.error("Test failed:", error);
     process.exit(1);
   });

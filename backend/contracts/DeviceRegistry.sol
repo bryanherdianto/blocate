@@ -5,8 +5,7 @@ import "./IDeviceRegistry.sol";
 
 /**
  * @title DeviceRegistry
- * @dev Manages device registration, guardian assignment, and device lifecycle
- * @notice Each device links a patient's IoT sensor to their guardian's wallet
+ * @notice Links each patient's device to a guardian's wallet
  */
 contract DeviceRegistry is IDeviceRegistry {
     
@@ -57,7 +56,7 @@ contract DeviceRegistry is IDeviceRegistry {
     
     /**
      * @notice Register a new IoT device
-     * @dev Patient (msg.sender) registers their device and assigns a guardian
+     * @dev The caller becomes the patient
      * @param deviceId Unique device identifier (ESP32 UUID)
      * @param guardian Wallet address of the guardian
      * @param fullName Patient's full name
@@ -76,7 +75,7 @@ contract DeviceRegistry is IDeviceRegistry {
     
     /**
      * @notice Register a device on behalf of a patient
-     * @dev Internal function to support both direct and delegated registration
+     * @dev Called by PatientMonitor. The patient argument is trusted: the caller is not checked
      * @param deviceId Unique device identifier
      * @param patient Patient address
      * @param guardian Guardian address
@@ -96,7 +95,7 @@ contract DeviceRegistry is IDeviceRegistry {
     }
     
     /**
-     * @dev Internal registration logic
+     * @dev Shared by registerDevice and registerDeviceFor
      */
     function _registerDeviceFor(
         string memory deviceId,
@@ -160,7 +159,6 @@ contract DeviceRegistry is IDeviceRegistry {
         address oldGuardian = devices[deviceId].guardian;
         devices[deviceId].guardian = newGuardian;
         
-        // Add to new guardian's list
         guardianDevices[newGuardian].push(deviceId);
         
         emit GuardianChanged(deviceId, oldGuardian, newGuardian, block.timestamp);
@@ -170,7 +168,7 @@ contract DeviceRegistry is IDeviceRegistry {
      * @notice Change guardian on behalf of patient (called from PatientMonitor)
      * @param deviceId Device to update
      * @param newGuardian New guardian wallet address
-     * @param patient Patient address to verify
+     * @param patient Address to compare with the registered patient. The caller is not checked
      */
     function changeGuardianFor(
         string memory deviceId,
@@ -189,7 +187,6 @@ contract DeviceRegistry is IDeviceRegistry {
         address oldGuardian = devices[deviceId].guardian;
         devices[deviceId].guardian = newGuardian;
         
-        // Add to new guardian's list
         guardianDevices[newGuardian].push(deviceId);
         
         emit GuardianChanged(deviceId, oldGuardian, newGuardian, block.timestamp);
@@ -197,13 +194,12 @@ contract DeviceRegistry is IDeviceRegistry {
     
     /**
      * @notice Deactivate a device
-     * @dev Can be called by patient or guardian. Gas-optimized with memory caching.
+     * @dev Only the patient or guardian can call this
      * @param deviceId Device to deactivate
      */
     function deactivateDevice(
         string memory deviceId
     ) external override deviceExists(deviceId) {
-        // Cache device in memory to avoid redundant storage reads
         Device memory device = devices[deviceId];
         require(
             device.patient == msg.sender || 
@@ -297,7 +293,7 @@ contract DeviceRegistry is IDeviceRegistry {
     
     /**
      * @notice Set display name for guardian
-     * @dev Guardian can set their own display name to be shown across all devices
+     * @dev Saved for msg.sender, which is PatientMonitor when the call is forwarded
      * @param name Display name (e.g., "Dr. Smith", "Mom", "John Doe")
      */
     function setGuardianName(string memory name) external {
@@ -327,7 +323,7 @@ contract DeviceRegistry is IDeviceRegistry {
     }
     
     /**
-     * @dev Reject direct ETH transfers to prevent accidental loss
+     * @dev Reject ETH sent by mistake
      */
     receive() external payable {
         revert("DeviceRegistry: ETH not accepted");

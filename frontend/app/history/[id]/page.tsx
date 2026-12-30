@@ -26,6 +26,7 @@ export default function PatientDetailsPage() {
   const id = params.id;
   console.log(id);
 
+  // Placeholder data: the page ignores the id in the URL
   const payload = {
     id: "2c8706fb-53c2-46e2-8467-9867024a648e",
     userId: "3c40209a-9a70-4f7b-9d03-b7bbfea52bd8",
@@ -58,7 +59,6 @@ export default function PatientDetailsPage() {
       "Lorem ipsum dolor sit amet, consectetur adipisicing elit. Repellat laborum esse delectus labore nihil animi autem tempora quas nulla, quisquam saepe ex eos totam neque hic. Culpa maxime veniam ratione?",
   };
 
-  // Payload
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [name, setName] = useState<string>(payload.name);
   const [birthplace, setBirthplace] = useState<string>(payload.birthplace);
@@ -67,7 +67,7 @@ export default function PatientDetailsPage() {
 
   return (
     <div className="h-screen w-full flex bg-[#02476D] font-sans">
-      {/* Left Panel: Branding & Pattern (Hidden on mobile, visible on medium screens and up) */}
+      {/* Left Panel: Branding & Pattern */}
       <div className="hidden md:flex md:w-1/4 bg-[#02476D] relative flex-col items-center justify-center p-4 text-white">
         <div className="absolute inset-0 z-0">
           <Image
@@ -79,11 +79,10 @@ export default function PatientDetailsPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <Sidebar path={path} />
       </div>
 
-      {/* Right Panel: Patients */}
+      {/* Right Panel: History Details */}
       <div className="w-full md:w-3/4 flex flex-col">
         <div className="w-full overflow-auto flex flex-col space-y-6 h-full px-3 sm:px-12 py-7.5 bg-white rounded-2xl text-[#003552]">
           {/* Breadcrumb */}

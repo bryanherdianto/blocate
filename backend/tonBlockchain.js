@@ -7,7 +7,7 @@ let wallet = null
 let contract = null
 let isInitialized = false
 
-// PatientMonitor contract ABI (essential functions only)
+// The PatientMonitor functions and events used here
 const CONTRACT_ABI = [
   "function registerDevice(string deviceId, address guardian, string fullName, uint8 age, string homeLocation) public",
   "function logEvent(string deviceId, bytes32 dataHash, string eventType) public",
@@ -23,7 +23,7 @@ const CONTRACT_ABI = [
 ]
 
 /**
- * Initialize connection to TON blockchain
+ * Connect to the Ethereum network and load the PatientMonitor contract
  */
 export async function initBlockchain() {
   try {
@@ -40,13 +40,10 @@ export async function initBlockchain() {
     console.log('[INFO] Connecting to TON blockchain...')
     console.log(`[INFO] RPC: ${config.TON_RPC}`)
 
-    // Create provider
     provider = new ethers.JsonRpcProvider(config.TON_RPC)
     
-    // Create wallet
     wallet = new ethers.Wallet(config.TON_PRIVATE_KEY, provider)
     
-    // Get network info
     const network = await provider.getNetwork()
     const balance = await provider.getBalance(wallet.address)
     
@@ -54,7 +51,6 @@ export async function initBlockchain() {
     console.log(`[INFO] Wallet: ${wallet.address}`)
     console.log(`[INFO] Balance: ${ethers.formatEther(balance)} ETH`)
 
-    // Initialize contract
     contract = new ethers.Contract(
       config.TON_CONTRACT_ADDRESS,
       CONTRACT_ABI,
@@ -73,7 +69,7 @@ export async function initBlockchain() {
 }
 
 /**
- * Log event hash to blockchain
+ * Write the hash of an event to the contract and wait for confirmation
  * @param {string} deviceId  Device ID
  * @param {Object} eventData  Full event data (will be hashed)
  * @param {string} eventType  "normal", "alert", or "critical"
@@ -85,7 +81,6 @@ export async function logEventToChain(deviceId, eventData, eventType) {
   }
 
   try {
-    // Generate hash of event data
     const dataHash = hashToBytes32(eventData)
     
     console.log(`[INFO] Logging event to blockchain...`)
@@ -93,11 +88,9 @@ export async function logEventToChain(deviceId, eventData, eventType) {
     console.log(`[INFO] Type: ${eventType}`)
     console.log(`[INFO] Hash: ${dataHash}`)
 
-    // Call smart contract
     const tx = await contract.logEvent(deviceId, dataHash, eventType)
     console.log(`[INFO] Tx submitted: ${tx.hash}`)
 
-    // Wait for confirmation
     const receipt = await tx.wait()
     console.log(`[INFO] Event logged on-chain (Block: ${receipt.blockNumber})`)
 
@@ -112,7 +105,6 @@ export async function logEventToChain(deviceId, eventData, eventType) {
   } catch (error) {
     console.error('[ERROR] Failed to log event on-chain:', error.message)
     
-    // Check specific errors
     if (error.message.includes('Device not registered')) {
       console.error('   Device must be registered first')
     } else if (error.message.includes('Device is not active')) {
@@ -124,7 +116,7 @@ export async function logEventToChain(deviceId, eventData, eventType) {
 }
 
 /**
- * Register a new device onchain
+ * Register a new device on-chain
  * @param {string} deviceId  Device UUID
  * @param {string} guardianAddress  Guardian wallet address
  * @param {string} fullName Patient's full name
@@ -168,7 +160,7 @@ export async function registerDeviceOnChain(deviceId, guardianAddress, fullName,
 }
 
 /**
- * Check if device is registered onchain
+ * Check if a device is registered. Also returns false if the call fails.
  * @param {string} deviceId  Device UUID
  * @returns {Promise<boolean>} True if registered
  */
@@ -186,7 +178,7 @@ export async function isDeviceRegistered(deviceId) {
 }
 
 /**
- * Get device info from blockchain
+ * Get a device record from the contract
  * @param {string} deviceId  Device UUID
  * @returns {Promise<Object>} Device information
  */
@@ -215,7 +207,7 @@ export async function getDeviceInfo(deviceId) {
 }
 
 /**
- * Get recent events for a device from blockchain
+ * Get the most recent events for a device from the contract
  * @param {string} deviceId  Device UUID
  * @param {number} limit  Number of events to fetch
  * @returns {Promise<Array>} Array of events
@@ -242,7 +234,7 @@ export async function getDeviceEventsFromChain(deviceId, limit = 10) {
 }
 
 /**
- * Listen to blockchain events (realtime)
+ * Call back on every new EventLogged event
  */
 export function watchBlockchainEvents(callback) {
   if (!isInitialized || !contract) {
@@ -250,7 +242,6 @@ export function watchBlockchainEvents(callback) {
     return null
   }
 
-  // Listen for EventLogged events
   contract.on('EventLogged', (deviceId, guardian, dataHash, eventType, timestamp, event) => {
     console.log(`Blockchain event detected:`)
     console.log(`   Device: ${deviceId}`)
@@ -286,7 +277,7 @@ export function getBlockchainStatus() {
 }
 
 /**
- * Cleanup blockchain connection
+ * Close the blockchain connection
  */
 export async function closeBlockchain() {
   if (contract) {

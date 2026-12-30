@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ethers } from 'ethers';
 
-// Configuration
 const CONFIG = {
   CONTRACT_ADDRESS: "0x717CD91f1C0897CEc98e3e1F85d3Cd6FE7D73C4B",
   SEPOLIA_CHAIN_ID: "0xaa36a7",
@@ -18,13 +17,12 @@ const CONTRACT_ABI = [
   "function getDevice(string deviceId) view returns (tuple(string deviceId, address patient, address guardian, string fullName, uint8 age, string homeLocation, bool isActive, uint256 registeredAt))",
 ];
 
-// Define the Patient Interface
 interface PatientData {
   id: string; // deviceId
   no: number;
   img: string;
   name: string;
-  location: string; // Replaces 'disease' or 'distance' based on contract data
+  location: string; // Home location, "lat,long"
   age: number;
   isActive: boolean;
 }
@@ -33,14 +31,12 @@ export default function PatientPage() {
   const path = usePathname();
   const router = useRouter();
 
-  // State
   const [patients, setPatients] = useState<PatientData[]>([]);
   const [filteredPayload, setFilteredPayload] = useState<PatientData[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
 
-  // 1. Fetch Data from Blockchain
   const fetchPatientsFromBlockchain = async () => {
     setIsLoading(true);
     try {
@@ -57,7 +53,6 @@ export default function PatientPage() {
 
       const contract = new ethers.Contract(CONFIG.CONTRACT_ADDRESS, CONTRACT_ABI, signer);
 
-      // Get list of Device IDs guarded by this user
       console.log("Fetching devices for guardian:", userAddress);
       const deviceIds: string[] = await contract.getGuardianDevices(userAddress);
 
@@ -68,20 +63,18 @@ export default function PatientPage() {
         return;
       }
 
-      // Fetch details for each device
       const loadedPatients = await Promise.all(
         deviceIds.map(async (deviceId, index) => {
           try {
             const data = await contract.getDevice(deviceId);
             
-            // Map Contract Data to UI Structure
             return {
               id: data.deviceId,
               no: index + 1,
-              img: "placeholder.svg", // Static image as contract doesn't store photos
+              img: "placeholder.svg", // The contract stores no photos
               name: data.fullName,
               location: data.homeLocation,
-              age: Number(data.age), // Convert BigInt to Number
+              age: Number(data.age),
               isActive: data.isActive,
             };
           } catch (err) {
@@ -91,7 +84,6 @@ export default function PatientPage() {
         })
       );
 
-      // Filter out nulls (failed fetches)
       const validPatients = loadedPatients.filter((p): p is PatientData => p !== null);
       
       setPatients(validPatients);
@@ -104,17 +96,14 @@ export default function PatientPage() {
     }
   };
 
-  // Initial Load
   useEffect(() => {
     fetchPatientsFromBlockchain();
     
-    // Listen for account changes
     if (window.ethereum) {
         window.ethereum.on('accountsChanged', () => window.location.reload());
     }
   }, []);
 
-  // 2. Filter Logic (Search)
   useEffect(() => {
     const lowercasedQuery = searchQuery.toLowerCase();
     const filtered = patients.filter(
@@ -140,7 +129,6 @@ export default function PatientPage() {
           />
         </div>
 
-        {/* Sidebar */}
         <Sidebar path={path} />
       </div>
 
@@ -182,7 +170,6 @@ export default function PatientPage() {
               />
               <Search className="absolute right-4 top-1/2 -translate-y-1/2" />
             </div>
-            {/* The 'Tambah' button logic would route to the registration page you created earlier */}
             <button
               type="button"
               onClick={() => router.push('/add-patient')} 

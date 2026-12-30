@@ -17,7 +17,6 @@ export default function Map({ lat, lng }: { lat: number; lng: number }) {
 
     useEffect(() => {
         if (!mapRef.current) {
-            // Initialize map only once
             mapRef.current = L.map("map", {
                 center: [lat, lng],
                 zoom: 13,
@@ -28,18 +27,14 @@ export default function Map({ lat, lng }: { lat: number; lng: number }) {
             }).addTo(mapRef.current);
         }
 
-        // Remove previous marker if exists
         if (markerRef.current) {
             markerRef.current.remove();
         }
 
-        // Add new marker
         markerRef.current = L.marker([lat, lng]).addTo(mapRef.current);
 
-        // Update map view
         mapRef.current.setView([lat, lng], 13);
 
-        // Cleanup on unmount
         return () => {
             if (mapRef.current) {
                 mapRef.current.remove();

@@ -1,5 +1,6 @@
 /**
- * Calculate distance between two GPS coordinates in kilometers using Haversine formula
+ * Distance between two GPS points, using the haversine formula.
+ * Returns 0 for missing or malformed input, which counts as being at home.
  * @param {string} coord1 - "lat,long"
  * @param {string} coord2 - "lat,long"
  * @returns {number} Distance in km
@@ -12,7 +13,7 @@ export function calculateDistance(coord1, coord2) {
 
     if (isNaN(lat1) || isNaN(lon1) || isNaN(lat2) || isNaN(lon2)) return 0;
 
-    const R = 6371; // Radius of the earth in km
+    const R = 6371; // Earth's radius in km
     const dLat = deg2rad(lat2 - lat1);
     const dLon = deg2rad(lon2 - lon1);
     const a =

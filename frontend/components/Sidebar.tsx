@@ -6,12 +6,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ethers } from "ethers";
 
-// Configuration from main.js
 const CONFIG = {
   CONTRACT_ADDRESS: "0x717CD91f1C0897CEc98e3e1F85d3Cd6FE7D73C4B",
 };
 
-// Minimal ABI to fetch the guardian name
 const CONTRACT_ABI = [
   "function getGuardianName(address guardian) view returns (string)",
 ];
@@ -19,36 +17,30 @@ const CONTRACT_ABI = [
 const Sidebar = ({ path }: { path: string }) => {
   const router = useRouter();
 
-  // State to hold dynamic data
   const [guardianName, setGuardianName] = useState<string>("Loading...");
   const [walletAddress, setWalletAddress] = useState<string>("");
 
   useEffect(() => {
     const fetchGuardianData = async () => {
-      // 1. Check for MetaMask
       if (typeof window.ethereum !== "undefined") {
         try {
-          // 2. Setup Provider & Signer
           const provider = new ethers.BrowserProvider(window.ethereum);
           const signer = await provider.getSigner();
           const address = await signer.getAddress();
           setWalletAddress(address);
 
-          // 3. Instantiate Contract
           const contract = new ethers.Contract(
             CONFIG.CONTRACT_ADDRESS,
             CONTRACT_ABI,
             signer
           );
 
-          // 4. Fetch Guardian Name
           const name = await contract.getGuardianName(address);
 
-          // 5. Update State (Fallback to shortened address if name is empty)
           if (name && name.trim() !== "") {
             setGuardianName(name);
           } else {
-            // If no name set, show shortened wallet address (e.g. 0x123...456)
+            // No name set: show a shortened address, like 0x1234...abcd
             setGuardianName(
               `${address.substring(0, 6)}...${address.substring(38)}`
             );
@@ -66,8 +58,8 @@ const Sidebar = ({ path }: { path: string }) => {
   }, []);
 
   const payload = {
-    name: "Jesaya David", // Now dynamic
-    role: "Guardian",   // Kept static as requested
+    name: "Jesaya David", // Placeholder: guardianName above is loaded but not shown
+    role: "Guardian",
   };
 
   return (
@@ -87,8 +79,6 @@ const Sidebar = ({ path }: { path: string }) => {
         <h1 className="text-[24px] xl:text-[30px] font-semibold text-white px-2 break-words max-w-[250px]">
           {payload.name}
         </h1>
-        {/* Optional: Show wallet address below name if needed */}
-        {/* <p className="text-xs text-blue-200 mt-1">{walletAddress.substring(0,6)}...{walletAddress.substring(38)}</p> */}
       </div>
 
       <p className="px-4 py-2 text-[#02476D] font-semibold rounded-full text-base bg-white mt-2">

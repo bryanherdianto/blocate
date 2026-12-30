@@ -1,7 +1,8 @@
 import { createHash } from 'crypto'
 
 /**
- * Generate SHA-256 hash of event data for blockchain storage
+ * Hash event data with SHA-256. Keys are sorted so the same data always gives
+ * the same hash.
  * @param {Object} eventData - The event data to hash
  * @returns {string} Hex string of the hash (with 0x prefix)
  */
@@ -12,7 +13,7 @@ export function hashEventData(eventData) {
 }
 
 /**
- * Generate SHA-256 hash as bytes32 format for Solidity
+ * Same hash, named for its Solidity type: SHA-256 output is already 32 bytes
  * @param {Object} eventData - The event data to hash
  * @returns {string} Bytes32 formatted hash
  */
@@ -32,22 +33,19 @@ export function verifyEventHash(eventData, hash) {
 }
 
 /**
- * Generate deterministic event condition
+ * Classify vitals by fixed thresholds
  * @param {number} bpm - Heart rate
  * @param {number} temp - Temperature
- * @param {string} gps - GPS coordinates
+ * @param {string} gps - Unused. The geofence is checked in logic.js
  * @returns {string} Event type: "normal", "alert", or "critical"
  */
 export function determineEventType(bpm, temp, gps) {
-  // Critical conditions
   if (bpm > 140 || bpm < 40) return 'critical'
   if (temp > 39 || temp < 35) return 'critical'
   
-  // Alert conditions
   if (bpm > 120 || bpm < 50) return 'alert'
   if (temp > 38 || temp < 35.5) return 'alert'
   
-  // Normal
   return 'normal'
 }
 

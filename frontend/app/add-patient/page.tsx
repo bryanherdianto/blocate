@@ -7,10 +7,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ethers } from 'ethers';
 
-// --- CONFIGURATION FROM MAIN.JS ---
 const CONFIG = {
     CONTRACT_ADDRESS: "0x717CD91f1C0897CEc98e3e1F85d3Cd6FE7D73C4B",
-    SEPOLIA_CHAIN_ID: "0xaa36a7", // 11155111 in decimal
+    SEPOLIA_CHAIN_ID: "0xaa36a7", // 11155111
 };
 
 const CONTRACT_ABI = [
@@ -22,16 +21,14 @@ export default function PatientPage() {
     const path = usePathname();
     const router = useRouter();
 
-    // Loading state for transaction
     const [isLoading, setIsLoading] = useState(false);
 
-    // Form state matching Contract ABI requirements
     const [formData, setFormData] = useState({
         fullName: '',
         age: '',
         deviceId: '',
         homeLocation: '', // GPS format: lat,long
-        guardianAddress: '' // Optional: Defaults to sender if empty
+        guardianAddress: '' // Defaults to the connected wallet
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,29 +41,25 @@ export default function PatientPage() {
         setIsLoading(true);
 
         try {
-            // 1. Check for MetaMask
             if (typeof window.ethereum === 'undefined') {
                 alert("Please install MetaMask!");
                 setIsLoading(false);
                 return;
             }
 
-            // 2. Connect Wallet
             const provider = new ethers.BrowserProvider(window.ethereum);
             const signer = await provider.getSigner();
             const userAddress = await signer.getAddress();
 
-            // 3. Validate Inputs
             const { deviceId, fullName, age, homeLocation, guardianAddress } = formData;
             
-            // Validate GPS format (Simple Regex from main.js)
+            // No spaces allowed: the backend expects "lat,long"
             if (!homeLocation.match(/^-?\d+\.?\d*,-?\d+\.?\d*$/)) {
                 alert('Invalid GPS format. Use: latitude,longitude (e.g., 14.5995,120.9842)');
                 setIsLoading(false);
                 return;
             }
 
-            // Determine Guardian (User input or current wallet)
             const finalGuardian = guardianAddress.trim() || userAddress;
             if (!ethers.isAddress(finalGuardian)) {
                 alert('Invalid guardian wallet address format!');
@@ -74,10 +67,8 @@ export default function PatientPage() {
                 return;
             }
 
-            // 4. Interact with Contract
             const contract = new ethers.Contract(CONFIG.CONTRACT_ADDRESS, CONTRACT_ABI, signer);
 
-            // Check if registered
             const isRegistered = await contract.isDeviceRegistered(deviceId);
             if (isRegistered) {
                 alert(`Device ${deviceId} is already registered!`);
@@ -85,7 +76,6 @@ export default function PatientPage() {
                 return;
             }
 
-            // Execute Registration
             const tx = await contract.registerDevice(
                 deviceId,
                 finalGuardian,
@@ -96,12 +86,10 @@ export default function PatientPage() {
 
             console.log("Transaction sent:", tx.hash);
             
-            // Wait for confirmation
             await tx.wait();
 
-            alert("✅ Device registered successfully!");
+            alert("Device registered successfully!");
             
-            // Optional: Reset form or redirect
             setFormData({ fullName: '', age: '', deviceId: '', homeLocation: '', guardianAddress: '' });
             
         } catch (error: any) {
@@ -133,11 +121,10 @@ export default function PatientPage() {
                         priority
                     />
                 </div>
-                {/* Sidebar */}
                 <Sidebar path={path} />
             </div>
 
-            {/* Right Panel: Patients */}
+            {/* Right Panel: Registration Form */}
             <div className="w-full md:w-3/4 flex flex-col">
                 <div className="w-full flex flex-col space-y-6 h-full px-4 sm:px-12 py-7.5 bg-white rounded-2xl text-[#003552] overflow-hidden">
                     {/* Breadcrumb */}

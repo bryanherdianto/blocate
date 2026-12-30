@@ -1,248 +1,117 @@
-# 🏥 BLocate Backend
+# BLocate backend
 
-A truly decentralized health monitoring system that connects ESP32 IoT sensors to blockchain, eliminating single points of failure and enabling permissionless deployment.
+A Node.js service that receives patient readings over MQTT, classifies them, alerts guardians, and records the results in GunDB and on an Ethereum contract. It has no REST API.
 
----
+For what the project does and what is still missing, see the [main README](../README.md).
 
-## Project Capabilities
+## Run it
 
-**BLocate** enables real-time monitoring of patient vitals (heart rate, temperature, GPS location) through a fully decentralized architecture:
-
-- ✅ **Real-time Monitoring** - ESP32 sensors continuously track patient health metrics
-- ✅ **Smart Geofencing** - Alerts guardians when patients leave their home zone (0.5km radius)
-- ✅ **AI Health Interpretation** - Gemini AI provides instant analysis of vital signs
-- ✅ **Immutable Verification** - Event hashes stored on-chain for tamper-proof audit trails
-- ✅ **Decentralized Storage** - Full event data replicated across peer-to-peer network
-- ✅ **Guardian Alerts** - Automatic notifications for critical health events
-
----
-
-## Quick Start
-
-### Prerequisites
-
-- Node.js v18+
-- Mosquitto MQTT broker
-- Metamask wallet with Sepolia ETH
-- Alchemy API key (optional, for custom RPC)
-
-### 5 Steps to Run the Backend
-
-#### 1️⃣ Install Dependencies
+You need Node.js 18 or newer and [Mosquitto](https://mosquitto.org/download/). On-chain features also need a wallet with Sepolia test ETH.
 
 ```bash
-cd backend
 npm install
-```
-
-#### 2️⃣ Configure Environment
-
-```bash
-cp .env.example .env
-# Edit .env with your keys:
-# - TON_RPC (use provided Sepolia RPC or your Alchemy URL)
-# - TON_PRIVATE_KEY (your wallet private key)
-# - TON_CONTRACT_ADDRESS (already deployed: 0xf0916175fDF2678f46cF9997352C1A68f2133F84)
-# - GEMINI_API_KEY (optional, for AI features)
-```
-
-#### 3️⃣ Start MQTT Broker
-
-```bash
-# Windows
-mosquitto -v
-
-# Mac/Linux
-brew install mosquitto && mosquitto -v
-```
-
-#### 4️⃣ Run the Backend Node
-
-```bash
+cp .env.example .env   # then edit .env, see below
+mosquitto -v           # in another terminal, before starting the backend
 npm start
 ```
 
-#### 5️⃣ Test with Sample Data
+Mosquitto 2 only accepts local connections by default. To connect an ESP32 on your network, add a listener to the Mosquitto configuration.
+
+## Configuration
+
+Settings are read from `.env`. The `TON_` names are misleading: the code talks to an Ethereum-compatible network, and `.env.example` uses Sepolia.
+
+| Variable | Purpose |
+| --- | --- |
+| `MQTT_BROKER`, `MQTT_USERNAME`, `MQTT_PASSWORD` | Broker connection |
+| `TON_RPC` | Ethereum RPC URL, for example from Alchemy |
+| `TON_PRIVATE_KEY` | Wallet that signs on-chain events. It must be the patient or guardian wallet of a device, or the contract rejects the event |
+| `TON_CONTRACT_ADDRESS` | Address of the deployed `PatientMonitor` contract |
+| `SEPOLIA_RPC_URL`, `PRIVATE_KEY` | Used only by Hardhat when deploying |
+| `AI_ENABLED`, `GEMINI_API_KEY`, `GEMINI_API_URL` | Optional Gemini interpretation. Set `AI_ENABLED=false` to turn it off |
+| `WEBSOCKET_ENABLED`, `WEBSOCKET_PORT` | Alert WebSocket. On by default, port 8080 |
+| `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN` | Optional Telegram alerts. Off by default |
+
+Without a valid wallet key and contract address, the backend still receives and stores readings. It cannot log on-chain, check the geofence or notify guardians, because all three need the device record from the contract.
+
+## Send test data
+
+A single reading:
 
 ```bash
-# In another terminal, publish test telemetry:
-mosquitto_pub -h localhost -t "patient/test-001/telemetry" -m '{"deviceId":"test-001","bpm":75,"temp":36.5,"gps":"14.5995,120.9842","timestamp":1700000000}'
+mosquitto_pub -h localhost -t "patient/test-001/telemetry" \
+  -m '{"deviceId":"test-001","bpm":75,"temp":36.5,"gps":"14.5995,120.9842"}'
 ```
 
-**Backend will:**
+A simulated sensor that publishes every 5 seconds as `patient-001`:
 
-- ✅ Receive MQTT message
-- ✅ Analyze vitals with AI
-- ✅ Check geofence distance
-- ✅ Store full data in GunDB
-- ✅ Log hash to Sepolia blockchain
-
----
-
-## 🏗️ Architecture
-
-### DePIN Components
-
-| Component | Technology | Decentralization |
-|-----------|------------|------------------|
-| **IoT Sensors** | ESP32 (MQTT) | Anyone can deploy sensors |
-| **Data Storage** | GunDB (P2P Graph DB) | Peer-to-peer replication |
-| **Verification Layer** | Ethereum Sepolia (Smart Contracts) | Immutable on-chain proofs |
-| **AI Analysis** | Google Gemini API | Hybrid (centralized AI) |
-| **Geofencing** | Haversine Formula | Local calculation (no API) |
-| **Backend Nodes** | Node.js | Multiple independent operators |
-
-### Data Flow
-
-```
-ESP32 Sensor → MQTT → Backend Node → [AI Analysis + Geofence Check]
-                                   ↓
-                          GunDB (Full Data) + Blockchain (Hash)
-                                   ↓
-                          Frontend Dashboard (Direct Queries)
+```bash
+cd ../scripts
+npm install
+node mqtt-test.js
 ```
 
-**No REST API required** - Frontend reads directly from blockchain + GunDB!
+## How a reading is handled
 
----
+Messages arrive on `patient/<deviceId>/telemetry`. Messages on `patient/<deviceId>/alert`, meant for the emergency button, are always treated as `critical`.
 
-## 🛠️ Technologies Used
+| Type | Heart rate (BPM) | Temperature (°C) |
+| --- | --- | --- |
+| `critical` | below 40 or above 140 | below 35 or above 39 |
+| `alert` | below 50 or above 120 | below 35.5 or above 38 |
+| `normal` | everything else | everything else |
 
-### Backend Stack
+A normal reading taken more than 0.5 km from the registered home location becomes an `alert`. Only registered devices have a home location to check against.
 
-- **Node.js** (ES Modules)
-- **Solidity 0.8.20** (Smart Contracts)
-- **Hardhat** (Deployment & Testing)
-- **ethers.js v6** (Blockchain Interaction)
-- **GunDB** (Decentralized Graph Database)
-- **MQTT.js** (IoT Communication)
-- **Google Gemini AI** (Health Data Interpretation)
+The guardian is notified first. The reading is then saved to GunDB and, for `alert` and `critical`, its SHA-256 hash is written to the contract. Normal readings are not written on-chain, to save gas.
 
-### Smart Contracts
+## Receiving alerts
 
-- `PatientMonitor.sol` - Main entry point
-- `DeviceRegistry.sol` - Device + Guardian management
-- `EventLogger.sol` - Immutable event logging
+Connect to `ws://localhost:8080/notifications` and send:
 
-### Deployed on Sepolia Testnet
-
-- **Network**: Ethereum Sepolia
-- **Contract Address**: `0xf0916175fDF2678f46cF9997352C1A68f2133F84`
-- **View on Etherscan**: [Contract on Sepolia](https://sepolia.etherscan.io/address/0xf0916175fDF2678f46cF9997352C1A68f2133F84)
-
----
-
-## 📋 Key Features
-
-### 1. **Patient Profile on Blockchain**
-
-Each device registration stores:
-
-- Patient's full name
-- Age
-- Home GPS coordinates (for geofencing)
-- Guardian wallet address
-
-### 2. **Intelligent Event Classification**
-
-- **Normal**: Vitals within healthy range
-- **Alert**: Minor abnormalities or geofence breach
-- **Critical**: Dangerous vital signs requiring immediate attention
-
-### 3. **Geofencing System**
-
-- Uses Haversine formula (pure math, no centralized API)
-- Calculates distance between current GPS and home location
-- Auto-alerts when patient exceeds 0.5km radius
-
-### 4. **Hybrid Decentralization**
-
-- **Fully Decentralized**: IoT messaging, data storage, verification, geofencing
-- **Centralized**: AI interpretation (Google Gemini API)
-
----
-
-## 🎓 Smart Contract Functions
-
-### Device Management
-
-```solidity
-registerDevice(deviceId, guardian, fullName, age, homeLocation)
-changeGuardian(deviceId, newGuardian)
-deactivateDevice(deviceId)
+```json
+{ "type": "subscribe", "guardianAddress": "0x...", "telegramChatId": "optional" }
 ```
 
-### Event Logging
+There is no check that the subscriber owns the wallet address, so do not expose this port publicly. Telegram chat IDs are kept in memory and must be sent again after a restart.
 
-```solidity
-logEvent(deviceId, dataHash, eventType)
-getDeviceEvents(deviceId, limit)
+## Smart contracts
+
+| Contract | Purpose |
+| --- | --- |
+| `PatientMonitor` | Entry point. Deploys the other two and forwards calls to them |
+| `DeviceRegistry` | Devices, patients, guardians and guardian names |
+| `EventLogger` | Hashes of logged events |
+
+Deploy to Sepolia:
+
+```bash
+npx hardhat run scripts/deploy.js --network sepolia
 ```
 
-### Queries
+Then put the printed address in `TON_CONTRACT_ADDRESS` and in the [frontend pages](../frontend/README.md#contract-address), so both sides use the same contract. An earlier deployment is at [`0xf0916175fDF2678f46cF9997352C1A68f2133F84`](https://sepolia.etherscan.io/address/0xf0916175fDF2678f46cF9997352C1A68f2133F84), which differs from the addresses in the frontend.
 
-```solidity
-getDevice(deviceId)
-isDeviceRegistered(deviceId)
+### Known issues
+
+The contracts have not been audited.
+
+- `deactivateDevice` always reverts when called through `PatientMonitor`.
+- `setGuardianName` called through `PatientMonitor` saves the name under the contract's address instead of the guardian's.
+- `scripts/register-device.js` and `scripts/test-contracts.js` use an older `registerDevice` signature and fail.
+
+## Files
+
+```txt
+index.js                 Starts and stops the service
+mqttClient.js            MQTT connection
+logic.js                 Handling of readings and alerts
+gunClient.js             GunDB storage and relay (port 8765)
+tonBlockchain.js         Contract calls
+aiClient.js              Gemini requests
+notificationService.js   WebSocket and Telegram alerts
+config.js                Settings from .env
+utils/crypto.js          Event hashing and classification thresholds
+utils/geo.js             Distance between two GPS points
+contracts/               Solidity sources
+scripts/                 Hardhat scripts
 ```
-
----
-
-## 📂 Project Structure
-
-```
-backend/
-├── contracts/          # Solidity smart contracts
-│   ├── PatientMonitor.sol
-│   ├── DeviceRegistry.sol
-│   ├── EventLogger.sol
-│   └── interfaces/
-├── scripts/            # Deployment scripts
-│   └── deploy.js
-├── utils/              # Helper utilities
-│   ├── crypto.js       # Hashing & event classification
-│   └── geo.js          # Geofencing (Haversine)
-├── index.js            # Main DePIN node entry point
-├── mqttClient.js       # IoT telemetry receiver
-├── gunClient.js        # Decentralized database
-├── tonBlockchain.js    # Smart contract interaction
-├── aiClient.js         # Gemini AI integration
-├── logic.js            # Business logic (geofence + AI)
-└── config.js           # Environment configuration
-```
-
----
-
-## 💡 Why DePIN?
-
-Traditional patient monitoring systems rely on centralized servers that can:
-
-- ❌ Fail completely during outages
-- ❌ Be manipulated by single entities
-- ❌ Require permission to deploy/access
-- ❌ Lock users into proprietary ecosystems
-
-**Patient Guardian DePIN solves this by:**
-
-- ✅ Distributing infrastructure across independent nodes
-- ✅ Storing immutable proofs on blockchain
-- ✅ Enabling permissionless sensor deployment
-- ✅ Eliminating vendor lock-in
-
----
-
-## 🔐 Security
-
-- ✅ Wallet-based authentication (no passwords)
-- ✅ SHA-256 hashing for data integrity
-- ✅ Private keys stored in `.env` (never committed)
-- ✅ Peer-to-peer encryption (GunDB)
-- ✅ On-chain verification (immutable audit trail)
-
----
-
-## 🤝 Contributing
-
-This is a hackathon project. Feel free to fork and extend!
-
-**Built with passion for decentralized healthcare**
